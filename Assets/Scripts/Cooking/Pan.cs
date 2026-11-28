@@ -30,6 +30,9 @@ public class Pan : MonoBehaviour
     [Tooltip("An item sticks only when it moves slower than this (m/s) relative to the pan.")]
     [SerializeField] float m_MaxStickSpeed = 0.35f;
 
+    [Tooltip("A burned item keeps smoking this many seconds after the pan stops getting heat (stove off, pan lifted).")]
+    [SerializeField] float m_SmokeLingerSeconds = 3f;
+
     class StuckItem
     {
         public FixedJoint Joint;
@@ -48,6 +51,59 @@ public class Pan : MonoBehaviour
 
     /// <summary>Number of items currently stuck to the pan.</summary>
     public int StuckCount => m_Stuck.Count;
+
+    /// <summary>Number of stuck items that are burned. Destroyed items are not counted.</summary>
+    public int BurnedCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (var pair in m_Stuck)
+            {
+                var cookable = pair.Key;
+                if (cookable != null && cookable.State == CookState.Burned) count++;
+            }
+            return count;
+        }
+    }
+
+    /// <summary>One of the burned items stuck to the pan, or null when there is none.</summary>
+    public Cookable FirstBurned
+    {
+        get
+        {
+            foreach (var pair in m_Stuck)
+            {
+                var cookable = pair.Key;
+                if (cookable != null && cookable.State == CookState.Burned) return cookable;
+            }
+            return null;
+        }
+    }
+
+    float m_LastHeatTime = float.NegativeInfinity;
+
+    /// <summary>Seconds a burned item keeps smoking after the pan stops getting heat.</summary>
+    public float SmokeLingerSeconds
+    {
+        get => m_SmokeLingerSeconds;
+        set => m_SmokeLingerSeconds = Mathf.Max(0f, value);
+    }
+
+    /// <summary>
+    /// True while a burned item in the pan makes smoke: the pan gets heat now, or it did within the last
+    /// SmokeLingerSeconds. A burned item in a pan that was never heated does not smoke.
+    /// </summary>
+    public bool IsSmoking => HasSmoke(BurnedCount, CurrentHeat, Time.time - m_LastHeatTime, m_SmokeLingerSeconds);
+
+    /// <summary>A burned item that is making smoke, or null when the pan is not smoking.</summary>
+    public Cookable SmokingItem => IsSmoking ? FirstBurned : null;
+
+    /// <summary>The smoke rule alone, without any Unity object, so it can be tested.</summary>
+    public static bool HasSmoke(int burnedCount, float currentHeat, float secondsSinceHeat, float lingerSeconds)
+    {
+        return burnedCount > 0 && (currentHeat > 0f || secondsSinceHeat < lingerSeconds);
+    }
 
     Rigidbody Body
     {
@@ -73,6 +129,7 @@ public class Pan : MonoBehaviour
         StickCandidates();
 
         CurrentHeat = SampleHeat();
+        if (CurrentHeat > 0f) m_LastHeatTime = Time.time;
         if (CurrentHeat <= 0f || m_Stuck.Count == 0) return;
 
         m_Scratch.Clear();
@@ -89,6 +146,7 @@ public class Pan : MonoBehaviour
         m_Scratch.AddRange(m_Stuck.Keys);
         foreach (var cookable in m_Scratch) Detach(cookable);
         CurrentHeat = 0f;
+        m_LastHeatTime = float.NegativeInfinity;
     }
 
     /// <summary>
