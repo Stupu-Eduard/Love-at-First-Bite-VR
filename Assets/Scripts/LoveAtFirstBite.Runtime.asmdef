@@ -4,7 +4,8 @@
     "references": [
         "Unity.XR.Interaction.Toolkit",
         "Unity.XR.CoreUtils",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "Hanzzz.MeshSlicerFree"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
