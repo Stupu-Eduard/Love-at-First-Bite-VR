@@ -82,11 +82,10 @@ public static class BuildTutorial
 
         var manager = root.AddComponent<TutorialManager>();
         manager.Configure(steps, ui.canvas, ui.stepText, ui.progressText,
-            ui.continueButton, ui.legend, highlighter, cam);
+            ui.legend, highlighter, cam);
 
-        // Continue advances; Skip ends the tutorial.
-        UnityEventTools.AddPersistentListener(ui.continueBtn.onClick, manager.Advance);
-        UnityEventTools.AddPersistentListener(ui.skipBtn.onClick, manager.Finish);
+        // Steps advance on their own; Skip jumps to the next tip.
+        UnityEventTools.AddPersistentListener(ui.skipBtn.onClick, manager.Skip);
 
         EditorSceneManager.MarkSceneDirty(scene);
         if (Application.isBatchMode) EditorSceneManager.SaveScene(scene);
@@ -117,8 +116,8 @@ public static class BuildTutorial
     {
         public Canvas canvas;
         public TextMeshProUGUI stepText, progressText;
-        public GameObject continueButton, legend;
-        public Button continueBtn, skipBtn;
+        public GameObject legend;
+        public Button skipBtn;
     }
 
     static Ui BuildCanvas(Transform parent, Transform cam)
@@ -132,18 +131,19 @@ public static class BuildTutorial
         canvas.renderMode = RenderMode.WorldSpace;
 
         var rt = canvasGo.GetComponent<RectTransform>();
+        // Small panel; TutorialManager keeps it in the top-left corner of the view at runtime.
         rt.sizeDelta = new Vector2(620f, 360f);
-        rt.localScale = Vector3.one * 0.0013f;
-        rt.position = cam != null ? cam.position + cam.forward * 0.9f : new Vector3(0f, 1.4f, 0.9f);
+        rt.localScale = Vector3.one * 0.0008f;
+        rt.position = cam != null ? cam.position + cam.forward * 1f : new Vector3(0f, 1.4f, 1f);
         ui.canvas = canvas;
 
         var panel = CreatePanel("Panel", rt, new Vector2(600f, 340f), Vector2.zero, PanelColor);
 
-        ui.progressText = CreateText("Progress", panel, "1/8", 28, AccentColor,
+        ui.progressText = CreateText("Progress", panel, "1/10", 28, AccentColor,
             FontStyles.Bold, TextAlignmentOptions.TopRight, new Vector2(-24f, -16f), new Vector2(200f, 44f),
             new Vector2(1f, 1f), new Vector2(1f, 1f));
 
-        ui.stepText = CreateText("StepText", panel, "", 40, TextColor,
+        ui.stepText = CreateText("StepText", panel, "", 38, TextColor,
             FontStyles.Normal, TextAlignmentOptions.Center, new Vector2(0f, 30f), new Vector2(540f, 180f),
             new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
 
@@ -151,14 +151,9 @@ public static class BuildTutorial
         ui.legend = BuildLegend(panel);
         ui.legend.SetActive(false);
 
-        // Continue/Next button (always available as a fallback; auto-advance fires first).
-        ui.continueBtn = CreateButton("ContinueButton", panel, "NEXT",
-            new Vector2(130f, -130f), new Vector2(230f, 72f), BtnNormal, BtnHighlight, BtnPressed, 34);
-        ui.continueButton = ui.continueBtn.gameObject;
-
-        // Skip button (always available).
+        // Skip is the only button: every step advances on its own when the action is done.
         ui.skipBtn = CreateButton("SkipButton", panel, "SKIP",
-            new Vector2(-150f, -130f), new Vector2(170f, 72f), SkipNormal, SkipHighlight, SkipPressed, 30);
+            new Vector2(0f, -130f), new Vector2(200f, 64f), SkipNormal, SkipHighlight, SkipPressed, 30);
 
         return ui;
     }
@@ -200,23 +195,27 @@ public static class BuildTutorial
             });
         }
 
-        // The eight agreed steps, anchored on the real scene objects.
-        Add("Apuca un obiect cu triggerul controllerului. Incearca sa iei si sa muti ceva.",
-            TutorialManager.Trigger.TargetGrabbed, "Knife");
-        Add("Deschide frigiderul si ia o bucata de carne. Carnea reapare mereu aici.",
-            TutorialManager.Trigger.TargetGrabbed, "Steak_Raw");
-        Add("Pune carnea pe tocator si taie-o cu cutitul, cu o miscare ferma.",
-            TutorialManager.Trigger.ItemSliced, "Board");
-        Add("Ia tigaia si aseaz-o pe aragaz.",
-            TutorialManager.Trigger.PanOnHeat, "Frying_pan");
-        Add("Pune carnea in tigaie. Se lipeste singura de fund.",
-            TutorialManager.Trigger.ItemInPan, "Frying_pan");
-        Add("Roteste butonul aragazului ca sa aprinzi focul (mic sau mare).",
-            TutorialManager.Trigger.BurnerOn, null);
-        Add("Urmareste culoarea carnii: trece prin 4 stari. Scoate-o cand e COOKED, inainte sa se arda.",
-            TutorialManager.Trigger.SteakCooked, "Frying_pan");
-        Add("Gata! Pune mancarea in farfurie ca sa termini preparatul.",
-            TutorialManager.Trigger.ItemOnPlate, "Plate_A");
+        // One full recipe, each step finished by one specific, detectable action.
+        Add("Deschide frigiderul si ia o bucata de carne in mana.",
+            TutorialManager.Trigger.SteakGrabbed, "Slot_Steak_1");
+        Add("Pune carnea pe tocator si taie-o in doua cu cutitul, cu o miscare rapida.",
+            TutorialManager.Trigger.SteakSliced, "Board");
+        Add("Ia tigaia si pune-o pe un ochi al aragazului.",
+            TutorialManager.Trigger.PanOnBurner, "Pan");
+        Add("Roteste butonul ochiului de sub tigaie ca sa aprinzi focul.",
+            TutorialManager.Trigger.PanHeated, "StoveControls");
+        Add("Ia o bucata de unt din frigider, pune-o in tigaie si asteapta sa se topeasca.",
+            TutorialManager.Trigger.ButterMelted, "Slot_Butter_1");
+        Add("Pune carnea in tigaie, peste unt.",
+            TutorialManager.Trigger.SteakInPan, "Pan");
+        Add("Pune sare SI piper pe carne: intoarce solnita si pipernita deasupra ei.",
+            TutorialManager.Trigger.SteakSeasoned, "Salt");
+        Add("Asteapta pana carnea devine COOKED (maro). Nu o lasa sa se arda!",
+            TutorialManager.Trigger.SteakCooked, "Pan");
+        Add("Stinge focul: roteste butonul inapoi la OFF.",
+            TutorialManager.Trigger.BurnersOff, "StoveControls");
+        Add("Pune friptura gatita in farfurie.",
+            TutorialManager.Trigger.CookedSteakOnPlate, "Plate_A");
 
         return steps;
     }

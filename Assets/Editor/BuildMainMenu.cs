@@ -101,6 +101,12 @@ public static class BuildMainMenu
         Object.DestroyImmediate(backdrop.GetComponent<Collider>());
         var mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.07f, 0.06f, 0.08f) };
         backdrop.GetComponent<Renderer>().sharedMaterial = mat;
+
+        // Invisible floor: the XR rig has gravity, so without a collider the player falls forever.
+        var floor = new GameObject("Menu_Floor");
+        var floorCol = floor.AddComponent<BoxCollider>();
+        floorCol.center = new Vector3(0f, -0.05f, 0f);
+        floorCol.size = new Vector3(20f, 0.1f, 20f);
     }
 
     static void BuildXrRig()
@@ -125,6 +131,25 @@ public static class BuildMainMenu
         // The rig expects an interaction manager in the scene.
         if (Object.FindFirstObjectByType<XRInteractionManager>() == null)
             new GameObject("XR Interaction Manager").AddComponent<XRInteractionManager>();
+
+        AddDeviceSimulator();
+    }
+
+    // XR Device Simulator from the XRI 3.3.2 samples, so the menu can be used without a headset
+    // (the gameplay scene has one too).
+    const string DeviceSimulatorGuid = "18ddb545287c546e19cc77dc9fbb2189";
+
+    public static void AddDeviceSimulator()
+    {
+        if (GameObject.Find("XR Device Simulator") != null) return;
+        var path = AssetDatabase.GUIDToAssetPath(DeviceSimulatorGuid);
+        var prefab = string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (prefab == null)
+        {
+            Debug.LogWarning("[MainMenu] XR Device Simulator prefab not found; the menu needs a headset.");
+            return;
+        }
+        PrefabUtility.InstantiatePrefab(prefab);
     }
 
     static void BuildEventSystem()

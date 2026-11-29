@@ -81,7 +81,6 @@ public static class ValidateBuild
         CheckRef(so, "m_Canvas", "tutorial canvas");
         CheckRef(so, "m_StepText", "step text");
         CheckRef(so, "m_ProgressText", "progress text");
-        CheckRef(so, "m_ContinueButton", "continue button");
         CheckRef(so, "m_Legend", "cook-state legend");
         CheckRef(so, "m_Highlighter", "highlighter");
         CheckRef(so, "m_Camera", "camera");

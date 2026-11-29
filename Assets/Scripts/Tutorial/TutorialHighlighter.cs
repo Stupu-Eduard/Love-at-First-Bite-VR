@@ -1,26 +1,24 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Draws attention to one scene object without touching its own materials: it spawns a pulsing,
-/// unlit halo (a scaled copy of the target's renderer bounds) and an optional bobbing arrow above it.
-/// Enable it to point at the current tutorial target, disable it to hide. One instance is reused and
-/// re-pointed at each step, so nothing is created per frame.
+/// Points at one scene object without touching its own materials: a small pulsing dot just above the
+/// object's top and a small arrow above that, tip down. The size is fixed, so large or oddly shaped
+/// objects (a pan with a long handle) don't get a huge marker. One instance is reused for every step.
 /// </summary>
 public class TutorialHighlighter : MonoBehaviour
 {
     [SerializeField] Color m_Color = new Color(1f, 0.82f, 0.25f, 0.9f);
-    [SerializeField] float m_PulseSpeed = 3f;
-    [SerializeField] float m_PulseAmount = 0.12f;
-    [SerializeField] float m_Padding = 1.15f;     // halo is this much bigger than the target bounds
-    [SerializeField] float m_ArrowHeight = 0.18f; // gap above the target for the arrow
-    [SerializeField] float m_ArrowBob = 0.04f;
+    [SerializeField] float m_PulseSpeed = 4f;
+    [SerializeField] float m_PulseAmount = 0.2f;
+    [SerializeField] float m_DotSize = 0.035f;     // diameter of the dot, in metres
+    [SerializeField] float m_Gap = 0.03f;          // space between the object's top and the dot
+    [SerializeField] float m_ArrowGap = 0.05f;     // space between the dot and the arrow
+    [SerializeField] float m_ArrowBob = 0.015f;
 
     Transform m_Target;
-    Transform m_Halo;
+    Transform m_Dot;
     Transform m_Arrow;
     Material m_Material;
-    Vector3 m_HaloBaseScale = Vector3.one;
     float m_ArrowBaseY;
 
     void Awake()
@@ -29,7 +27,7 @@ public class TutorialHighlighter : MonoBehaviour
         Hide();
     }
 
-    /// <summary>Points the halo at a target and shows it. Null hides the highlighter.</summary>
+    /// <summary>Points the marker at a target and shows it. Null hides the highlighter.</summary>
     public void Show(Transform target)
     {
         m_Target = target;
@@ -47,30 +45,27 @@ public class TutorialHighlighter : MonoBehaviour
 
     void BuildVisuals()
     {
-        // Unlit transparent material so the halo glows regardless of scene lighting.
+        // Unlit transparent material so the marker glows regardless of scene lighting.
         var shader = Shader.Find("Universal Render Pipeline/Unlit");
         if (shader == null) shader = Shader.Find("Unlit/Color");
         m_Material = new Material(shader);
         SetMaterialColor(m_Color);
 
-        // Halo: a sphere shell around the object.
-        var halo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        halo.name = "Halo";
-        var haloCol = halo.GetComponent<Collider>();
-        if (haloCol != null) Destroy(haloCol);
-        halo.GetComponent<Renderer>().sharedMaterial = m_Material;
-        halo.transform.SetParent(transform, false);
-        m_Halo = halo.transform;
+        var dot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        dot.name = "Dot";
+        Destroy(dot.GetComponent<Collider>());
+        dot.GetComponent<Renderer>().sharedMaterial = m_Material;
+        dot.transform.SetParent(transform, false);
+        dot.transform.localScale = Vector3.one * m_DotSize;
+        m_Dot = dot.transform;
 
-        // Arrow: a cone (cylinder squashed to a point) pointing down at the object.
+        // Arrow: a thin cylinder pointing down at the dot.
         var arrow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         arrow.name = "Arrow";
-        var arrowCol = arrow.GetComponent<Collider>();
-        if (arrowCol != null) Destroy(arrowCol);
+        Destroy(arrow.GetComponent<Collider>());
         arrow.GetComponent<Renderer>().sharedMaterial = m_Material;
         arrow.transform.SetParent(transform, false);
-        arrow.transform.localScale = new Vector3(0.05f, 0.08f, 0.05f);
-        arrow.transform.localRotation = Quaternion.Euler(180f, 0f, 0f); // tip down
+        arrow.transform.localScale = new Vector3(0.015f, 0.03f, 0.015f);
         m_Arrow = arrow.transform;
     }
 
@@ -88,25 +83,29 @@ public class TutorialHighlighter : MonoBehaviour
     void FitTo(Transform target)
     {
         var bounds = WorldBounds(target);
-        transform.position = bounds.center;
-
-        float size = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
-        if (size <= 0f) size = 0.1f;
-
-        m_HaloBaseScale = Vector3.one * size * m_Padding;
-        m_Halo.localScale = m_HaloBaseScale;
-
-        float top = bounds.extents.y + m_ArrowHeight;
-        m_Arrow.localPosition = new Vector3(0f, top, 0f);
-        m_ArrowBaseY = top;
+        // Sit above the top of the object, centred on its visible body.
+        transform.position = new Vector3(bounds.center.x, bounds.max.y + m_Gap + m_DotSize * 0.5f, bounds.center.z);
+        transform.rotation = Quaternion.identity;
+        m_Dot.localPosition = Vector3.zero;
+        m_ArrowBaseY = m_DotSize * 0.5f + m_ArrowGap;
+        m_Arrow.localPosition = new Vector3(0f, m_ArrowBaseY, 0f);
     }
 
+    // Uses the largest enabled mesh (the pan body, not its handle) so the marker sits over the object
+    // itself. Smoke particles, effects and hidden parts are ignored.
     static Bounds WorldBounds(Transform target)
     {
-        var renderers = target.GetComponentsInChildren<Renderer>();
-        if (renderers.Length == 0) return new Bounds(target.position, Vector3.one * 0.1f);
-        var b = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+        bool found = false;
+        var b = new Bounds(target.position, Vector3.zero);
+        float best = -1f;
+        foreach (var r in target.GetComponentsInChildren<MeshRenderer>())
+        {
+            if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+            var s = r.bounds.size;
+            float volume = s.x * s.y * s.z + s.x * s.z; // footprint counts too, for flat meshes
+            if (volume > best) { best = volume; b = r.bounds; found = true; }
+        }
+        if (!found) b = new Bounds(target.position, Vector3.zero);
         return b;
     }
 
@@ -118,8 +117,7 @@ public class TutorialHighlighter : MonoBehaviour
         FitTo(m_Target);
 
         float t = Time.time * m_PulseSpeed;
-        float pulse = 1f + Mathf.Sin(t) * m_PulseAmount;
-        m_Halo.localScale = m_HaloBaseScale * pulse;
+        m_Dot.localScale = Vector3.one * m_DotSize * (1f + Mathf.Sin(t) * m_PulseAmount);
         m_Arrow.localPosition = new Vector3(0f, m_ArrowBaseY + Mathf.Sin(t) * m_ArrowBob, 0f);
     }
 }
