@@ -140,8 +140,19 @@ public class Pan : MonoBehaviour
         }
     }
 
+    static readonly List<Pan> s_Active = new List<Pan>();
+
+    /// <summary>All enabled pans in the scene.</summary>
+    public static IReadOnlyList<Pan> Active => s_Active;
+
+    void OnEnable()
+    {
+        if (!s_Active.Contains(this)) s_Active.Add(this);
+    }
+
     void OnDisable()
     {
+        s_Active.Remove(this);
         m_Scratch.Clear();
         m_Scratch.AddRange(m_Stuck.Keys);
         foreach (var cookable in m_Scratch) Detach(cookable);
@@ -234,6 +245,9 @@ public class Pan : MonoBehaviour
         var relative = itemBody.linearVelocity - Body.GetPointVelocity(center);
         return relative.magnitude <= m_MaxStickSpeed;
     }
+
+    /// <summary>True when the world point is inside the pan's Contents volume.</summary>
+    public bool ContainsPoint(Vector3 worldPoint) => m_Contents != null && InsideContents(worldPoint);
 
     bool InsideContents(Vector3 worldPoint)
     {
