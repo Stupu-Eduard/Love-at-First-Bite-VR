@@ -150,6 +150,7 @@ namespace LoveAtFirstBite.Slicing
 
             SetUpHalf(result.top, sliceable, normal, worldPos, worldRot, worldScale);
             SetUpHalf(result.bottom, sliceable, -normal, worldPos, worldRot, worldScale);
+            Sfx.PlayAt(SfxLibrary.Chop, worldPos, 0.8f, Random.Range(0.92f, 1.08f));
 
             if (debugLog)
             {

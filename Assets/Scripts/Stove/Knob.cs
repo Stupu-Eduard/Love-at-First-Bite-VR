@@ -46,6 +46,9 @@ public class Knob : MonoBehaviour
 
     public KnobPosition Position => m_Position;
 
+    /// <summary>The burner this knob controls.</summary>
+    public Burner Burner => m_Burner;
+
     /// <summary>Angle of a detent in degrees.</summary>
     public static float AngleFor(KnobPosition position)
     {

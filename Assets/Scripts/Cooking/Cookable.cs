@@ -23,6 +23,27 @@ public class Cookable : MonoBehaviour
     public CookState State => m_State;
     public float HeatSeconds => m_HeatSeconds;
 
+    /// <summary>0 = raw, 1 = cooked (and beyond). Smooth, unlike State. Used by the pan sizzle sound.</summary>
+    public float CookProgress
+    {
+        get
+        {
+            if (TryGetEntry(out var entry) && entry.cookedAt > 0f) return Mathf.Clamp01(m_HeatSeconds / entry.cookedAt);
+            return m_State >= CookState.Cooked ? 1f : m_State == CookState.AlmostDone ? 0.5f : 0f;
+        }
+    }
+
+    /// <summary>0 until cooked, then grows to 1 when burned. Smooth, unlike State.</summary>
+    public float BurnProgress
+    {
+        get
+        {
+            if (m_State == CookState.Burned) return 1f;
+            if (!TryGetEntry(out var entry) || entry.burnedAt <= entry.cookedAt) return 0f;
+            return Mathf.Clamp01((m_HeatSeconds - entry.cookedAt) / (entry.burnedAt - entry.cookedAt));
+        }
+    }
+
     void Awake() => Initialize();
 
     /// <summary>Sets up profile, kind and renderer from code (editor builders and tests).</summary>

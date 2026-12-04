@@ -54,6 +54,15 @@ public class SeasoningShaker : MonoBehaviour
     /// <summary>Grains per second emitted right now.</summary>
     public float CurrentRate { get; private set; }
 
+    /// <summary>Acceleration of the spout (m/s²) measured this frame. Used for the rattle sound.</summary>
+    public float Acceleration { get; private set; }
+
+    /// <summary>Acceleration that counts as a hard shake.</summary>
+    public float FullShakeAcceleration => m_FullShakeAcceleration;
+
+    /// <summary>True while a hand holds the shaker.</summary>
+    public bool IsHeld => m_Interactable != null && m_Interactable.isSelected;
+
     void Awake()
     {
         m_Particles = GetComponent<ParticleSystem>();
@@ -79,7 +88,8 @@ public class SeasoningShaker : MonoBehaviour
     void Update()
     {
         float acceleration = MeasureAcceleration(Time.deltaTime);
-        bool allowed = !m_OnlyWhenHeld || (m_Interactable != null && m_Interactable.isSelected);
+        Acceleration = acceleration;
+        bool allowed = !m_OnlyWhenHeld || IsHeld;
         float tilt = Vector3.Angle(m_Body.up, Vector3.up);
 
         SetRate(allowed ? RateFor(tilt, acceleration, m_PourAngle, m_PourRate, m_ShakeRate, m_FullShakeAcceleration) : 0f);

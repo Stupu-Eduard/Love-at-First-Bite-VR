@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
@@ -79,6 +80,45 @@ public class Meltable : MonoBehaviour
 
     /// <summary>The pan the item is inside (or the pan the puddle is stuck to). Null when none.</summary>
     public Pan CurrentPan { get; private set; }
+
+    static readonly List<Meltable> s_Active = new List<Meltable>();
+
+    /// <summary>All enabled meltables in the scene.</summary>
+    public static IReadOnlyList<Meltable> Active => s_Active;
+
+    void OnEnable()
+    {
+        if (!s_Active.Contains(this)) s_Active.Add(this);
+    }
+
+    void OnDisable() => s_Active.Remove(this);
+
+    /// <summary>
+    /// How much fat this item puts in its pan, 0..1: solid butter 0.4, rising to 1 while it melts, then the puddle
+    /// fades back to 0 as it shrinks away. Used by the pan sizzle sound.
+    /// </summary>
+    public float FatAmount
+    {
+        get
+        {
+            if (!IsMelted) return 0.4f + 0.6f * Progress;
+            float t = m_PuddleAge / m_PuddleLifetime;
+            return Mathf.Clamp01((1f - t) / 0.3f);
+        }
+    }
+
+    /// <summary>Total fat (butter, solid or melted) in the given pan, clamped to 0..1.</summary>
+    public static float FatIn(Pan pan)
+    {
+        if (pan == null) return 0f;
+        float fat = 0f;
+        for (int i = 0; i < s_Active.Count; i++)
+        {
+            var item = s_Active[i];
+            if (item != null && item.CurrentPan == pan) fat += item.FatAmount;
+        }
+        return Mathf.Clamp01(fat);
+    }
 
     void Awake() => Initialize();
 

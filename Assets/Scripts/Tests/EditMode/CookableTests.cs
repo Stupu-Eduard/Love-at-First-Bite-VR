@@ -115,6 +115,24 @@ public class CookableTests
     }
 
     [Test]
+    public void CookAndBurnProgress_FollowTheHeat()
+    {
+        Assert.AreEqual(0f, m_Cookable.CookProgress, 1e-4f);
+        Assert.AreEqual(0f, m_Cookable.BurnProgress, 1e-4f);
+
+        m_Cookable.AddHeat(1f, 10f);   // halfway to cooked (20)
+        Assert.AreEqual(0.5f, m_Cookable.CookProgress, 1e-4f);
+        Assert.AreEqual(0f, m_Cookable.BurnProgress, 1e-4f);
+
+        m_Cookable.AddHeat(1f, 20f);   // 30: halfway from cooked (20) to burned (40)
+        Assert.AreEqual(1f, m_Cookable.CookProgress, 1e-4f);
+        Assert.AreEqual(0.5f, m_Cookable.BurnProgress, 1e-4f);
+
+        m_Cookable.AddHeat(1f, 100f);
+        Assert.AreEqual(1f, m_Cookable.BurnProgress, 1e-4f);
+    }
+
+    [Test]
     public void WithoutProfile_AccumulatesButDoesNotThrow()
     {
         var go = new GameObject("NoProfile");

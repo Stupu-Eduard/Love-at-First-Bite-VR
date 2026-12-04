@@ -123,6 +123,19 @@ public class Pan : MonoBehaviour
 
     public bool IsStuck(Cookable cookable) => !ReferenceEquals(cookable, null) && m_Stuck.ContainsKey(cookable);
 
+    /// <summary>Fills the list with the items stuck to the pan right now (destroyed ones are skipped).</summary>
+    public void GetStuckItems(List<Cookable> into)
+    {
+        into.Clear();
+        foreach (var pair in m_Stuck)
+        {
+            if (pair.Key != null) into.Add(pair.Key);
+        }
+    }
+
+    /// <summary>World center of the Contents volume (the middle of the pan), or the pan position when there is none.</summary>
+    public Vector3 ContentsCenter => m_Contents != null ? m_Contents.transform.TransformPoint(m_Contents.center) : transform.position;
+
     void FixedUpdate()
     {
         ReleaseInvalid();
