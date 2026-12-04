@@ -280,7 +280,7 @@ namespace LoveAtFirstBite.Slicing
             var originalCookable = original.GetComponent<Cookable>();
             var pieceCookable = piece.GetComponent<Cookable>();
             if (originalCookable != null && pieceCookable != null)
-                pieceCookable.AdoptState(originalCookable.State, originalCookable.HeatSeconds);
+                pieceCookable.AdoptState(originalCookable.State, originalCookable.HeatDownSeconds, originalCookable.HeatUpSeconds);
 
             // Carry the cut budget forward so halves can be cut again up to the limit.
             var s = piece.GetComponent<Sliceable>();

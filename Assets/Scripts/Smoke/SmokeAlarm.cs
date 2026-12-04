@@ -96,6 +96,10 @@ public class SmokeAlarm : MonoBehaviour
 
     void Update()
     {
+        // A script recompile during Play Mode wipes fields that are not saved in the scene, such as the alarm state.
+        // Build them again, otherwise Update would throw on every frame.
+        if (m_State == null) Setup();
+
         var burned = FindBurned();
         var change = m_State.Update(burned != null, Time.time);
 
