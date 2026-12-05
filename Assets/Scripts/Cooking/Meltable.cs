@@ -1,18 +1,22 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 /// <summary>
-/// Butter (or anything else) that melts in a hot pan.
+/// Butter (or anything else) that melts in a hot pan and turns into liquid.
 ///
-/// While the center of mass is inside the Contents volume of a Pan that gets heat, the item gathers heat-seconds
-/// (pan heat multiplied by seconds, the same unit as Cookable). Low heat therefore melts twice as slowly as High.
-/// While it melts, the visual child gets flatter and wider and turns glossy and more golden.
-///
-/// When fully melted the item stops being an object: it can no longer be grabbed, its colliders turn off, and it
-/// becomes a thin round puddle stuck to the base of the pan (it follows the pan). At the end of its lifetime the
-/// puddle shrinks away and the object is destroyed.
+/// Put in a pan (center of mass inside the Pan's Contents volume, not held, nearly still), the block sticks to the
+/// pan with a FixedJoint, so it moves with the pan and does not bounce out. Grabbing it frees it again.
+/// While the pan gets heat, the block gathers heat-seconds (pan heat multiplied by seconds, as Cookable does), so Low
+/// heat melts twice as slowly as High. As it melts:
+///  - the solid block gets smaller: lower faster than narrower, the way butter slumps. It only ever shrinks, so its
+///    collider never pushes against the pan (growing colliders were what made the old butter jump out);
+///  - the melted part is poured into the pan's <see cref="PanLiquid"/>, which spreads, stays level, runs to the low
+///    side when the pan tilts and pours out over the rim.
+/// When nothing solid is left, the block is hidden and cannot be grabbed or collide; only the liquid remains. The
+/// object stays (IsMelted = true, the tutorial reads it) until its pan has no liquid left, then it is destroyed.
 ///
 /// Layout: the root has the Rigidbody (and the XRGrabInteractable). The origin of the root is the BOTTOM of the
 /// item. The visual child (mesh + collider) is centered above it, as in Butter.prefab. Only the visual is scaled.
@@ -22,11 +26,11 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 [RequireComponent(typeof(Rigidbody))]
 public class Meltable : MonoBehaviour
 {
-    const int MaxRayHits = 16;
-
     static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     static readonly int SmoothnessId = Shader.PropertyToID("_Smoothness");
-    static Mesh s_DiskMesh;
+
+    /// <summary>Liquid fat (m³) at which the pan counts as full of fat for the sizzle sound. 2e-5 m³ = 20 ml.</summary>
+    const float FullFatVolume = 2e-5f;
 
     [Tooltip("Child with the mesh and the collider. It is centered above the root origin.")]
     [SerializeField] Transform m_Visual;
@@ -35,53 +39,61 @@ public class Meltable : MonoBehaviour
     [Tooltip("Heat-seconds needed to melt fully. High heat (1) melts in this many seconds, Low heat (0.5) in twice as many.")]
     [SerializeField, Min(0.01f)] float m_MeltHeatSeconds = 8f;
 
-    [Tooltip("Width and depth of the visual when fully melted, relative to the solid item.")]
-    [SerializeField, Min(1f)] float m_SpreadWhenMelted = 1.5f;
+    [Tooltip("Liquid made per volume of solid. Butter is about 80% fat; the water in it boils off.")]
+    [SerializeField, Range(0.1f, 1f)] float m_LiquidYield = 0.8f;
 
-    [Tooltip("Height of the visual when fully melted, relative to the solid item.")]
-    [SerializeField, Range(0.05f, 1f)] float m_HeightWhenMelted = 0.25f;
+    [Tooltip("The block sticks to the pan only when it moves slower than this (m/s) relative to the pan.")]
+    [SerializeField] float m_MaxStickSpeed = 0.35f;
 
     [Header("Look")]
     [SerializeField] Color m_SolidColor = new Color(1f, 0.92f, 0.55f);
-    [SerializeField] Color m_MeltedColor = new Color(0.95f, 0.75f, 0.25f);
+    [SerializeField] Color m_SoftColor = new Color(0.98f, 0.84f, 0.42f);
     [SerializeField, Range(0f, 1f)] float m_SolidSmoothness = 0.25f;
-    [SerializeField, Range(0f, 1f)] float m_MeltedSmoothness = 0.9f;
+    [SerializeField, Range(0f, 1f)] float m_SoftSmoothness = 0.85f;
 
-    [Header("Puddle")]
-    [Tooltip("Diameter (m) the puddle spreads to on the pan base.")]
-    [SerializeField, Min(0.01f)] float m_PuddleDiameter = 0.12f;
+    [Header("Liquid")]
+    [Tooltip("Color and opacity of the melted butter in the pan.")]
+    [SerializeField] Color m_LiquidColor = new Color(0.98f, 0.8f, 0.3f, 0.8f);
 
-    [Tooltip("Thickness (m) of the puddle.")]
-    [SerializeField, Min(0.0005f)] float m_PuddleThickness = 0.003f;
+    [Tooltip("Material with the LoveAtFirstBite/PanLiquid shader, for the liquid in the pan.")]
+    [SerializeField] Material m_LiquidMaterial;
 
-    [Tooltip("Seconds the puddle stays in the pan before it is gone. It spreads during the first 20% and shrinks away during the last 30%.")]
-    [SerializeField, Min(0.01f)] float m_PuddleLifetime = 15f;
+    [Tooltip("Particle material for the drops that pour out of a tilted pan.")]
+    [SerializeField] Material m_DripMaterial;
 
     Rigidbody m_Body;
+    XRBaseInteractable m_Interactable;
     Renderer m_Renderer;
     MaterialPropertyBlock m_Block;
     Vector3 m_BaseScale;
     Vector3 m_BasePosition;
+    float m_SolidVolume;
     bool m_Initialized;
-    readonly RaycastHit[] m_RayHits = new RaycastHit[MaxRayHits];
 
     float m_HeatSeconds;
-    float m_PuddleAge;
-    float m_PuddleStartDiameter;
+    FixedJoint m_Joint;
+    Pan m_StuckTo;
+    UnityEngine.Events.UnityAction<SelectEnterEventArgs> m_OnGrab;
 
-    /// <summary>Raised once, when the item is fully melted and turns into a puddle.</summary>
+    static readonly List<Meltable> s_Active = new List<Meltable>();
+
+    /// <summary>Raised once, when nothing solid is left.</summary>
     public event Action OnMelted;
 
     /// <summary>0 = solid, 1 = fully melted.</summary>
     public float Progress => Mathf.Clamp01(m_HeatSeconds / m_MeltHeatSeconds);
 
-    /// <summary>True once the item has turned into a puddle.</summary>
+    /// <summary>True once nothing solid is left (the liquid is in the pan).</summary>
     public bool IsMelted { get; private set; }
 
-    /// <summary>The pan the item is inside (or the pan the puddle is stuck to). Null when none.</summary>
-    public Pan CurrentPan { get; private set; }
+    /// <summary>True while the solid block is stuck to a pan.</summary>
+    public bool IsStuck => m_Joint != null;
 
-    static readonly List<Meltable> s_Active = new List<Meltable>();
+    /// <summary>Volume (m³) of the solid block before melting.</summary>
+    public float SolidVolume => m_SolidVolume;
+
+    /// <summary>The pan the item is inside (or melted into). Null when none.</summary>
+    public Pan CurrentPan { get; private set; }
 
     /// <summary>All enabled meltables in the scene.</summary>
     public static IReadOnlyList<Meltable> Active => s_Active;
@@ -91,23 +103,19 @@ public class Meltable : MonoBehaviour
         if (!s_Active.Contains(this)) s_Active.Add(this);
     }
 
-    void OnDisable() => s_Active.Remove(this);
-
-    /// <summary>
-    /// How much fat this item puts in its pan, 0..1: solid butter 0.4, rising to 1 while it melts, then the puddle
-    /// fades back to 0 as it shrinks away. Used by the pan sizzle sound.
-    /// </summary>
-    public float FatAmount
+    void OnDisable()
     {
-        get
-        {
-            if (!IsMelted) return 0.4f + 0.6f * Progress;
-            float t = m_PuddleAge / m_PuddleLifetime;
-            return Mathf.Clamp01((1f - t) / 0.3f);
-        }
+        s_Active.Remove(this);
+        Unstick();
     }
 
-    /// <summary>Total fat (butter, solid or melted) in the given pan, clamped to 0..1.</summary>
+    /// <summary>
+    /// How much fat this solid item puts in its pan, 0..1: solid butter 0.4, rising to 1 while it melts. Once melted
+    /// it is 0, because the fat is then counted as the pan's liquid (see <see cref="FatIn"/>). Used by the sizzle sound.
+    /// </summary>
+    public float FatAmount => IsMelted ? 0f : 0.4f + 0.6f * Progress;
+
+    /// <summary>Total fat in the given pan, clamped to 0..1: solid or melting butter plus the liquid fat in it.</summary>
     public static float FatIn(Pan pan)
     {
         if (pan == null) return 0f;
@@ -117,17 +125,20 @@ public class Meltable : MonoBehaviour
             var item = s_Active[i];
             if (item != null && item.CurrentPan == pan) fat += item.FatAmount;
         }
+        var liquid = PanLiquid.In(pan);
+        if (liquid != null) fat += liquid.Volume / FullFatVolume;
         return Mathf.Clamp01(fat);
     }
 
     void Awake() => Initialize();
 
     /// <summary>Sets up the item from code (editor builders and tests).</summary>
-    public void Configure(Transform visual, float meltHeatSeconds, float puddleLifetime)
+    public void Configure(Transform visual, float meltHeatSeconds, Material liquidMaterial = null, Material dripMaterial = null)
     {
         m_Visual = visual;
         m_MeltHeatSeconds = Mathf.Max(0.01f, meltHeatSeconds);
-        m_PuddleLifetime = Mathf.Max(0.01f, puddleLifetime);
+        m_LiquidMaterial = liquidMaterial;
+        m_DripMaterial = dripMaterial;
         m_Initialized = false;
         Initialize();
     }
@@ -138,6 +149,7 @@ public class Meltable : MonoBehaviour
         m_Initialized = true;
 
         m_Body = GetComponent<Rigidbody>();
+        m_Interactable = GetComponent<XRBaseInteractable>();
         if (m_Visual == null && transform.childCount > 0) m_Visual = transform.GetChild(0);
         if (m_Visual == null) m_Visual = transform;
 
@@ -145,22 +157,40 @@ public class Meltable : MonoBehaviour
         m_BasePosition = m_Visual.localPosition;
         m_Renderer = m_Visual.GetComponentInChildren<Renderer>();
         m_Block ??= new MaterialPropertyBlock();
+        m_SolidVolume = MeasureVolume();
         ApplyMelting(Progress);
+    }
+
+    // Volume of the visual mesh box in world units (a 6 x 2.5 x 4 cm block is 6e-5 m³ = 60 ml).
+    float MeasureVolume()
+    {
+        var filter = m_Visual.GetComponent<MeshFilter>();
+        var size = filter != null && filter.sharedMesh != null ? filter.sharedMesh.bounds.size : Vector3.one;
+        var world = Vector3.Scale(size, m_Visual.lossyScale);
+        return Mathf.Abs(world.x * world.y * world.z);
     }
 
     void FixedUpdate()
     {
         if (IsMelted)
         {
-            UpdatePuddle(Time.fixedDeltaTime);
+            // The block is only a record now. Remove it once the butter it became has left the pan.
+            var liquid = PanLiquid.In(CurrentPan);
+            if (CurrentPan == null || liquid == null || liquid.Volume <= 1e-8f) Destroy(gameObject);
             return;
         }
 
-        CurrentPan = FindPan();
-        float heat = CurrentPan != null ? CurrentPan.CurrentHeat : 0f;
-        if (heat <= 0f) return;
+        if (m_Joint == null && m_StuckTo != null) Unstick(); // joint broken or removed
+        bool held = m_Interactable != null && m_Interactable.isSelected;
+        if (held && m_StuckTo != null) Unstick();
 
-        AddHeat(heat, Time.fixedDeltaTime);
+        CurrentPan = m_StuckTo != null ? m_StuckTo : FindPan();
+        if (CurrentPan == null) return;
+
+        if (m_StuckTo == null && !held) TryStick(CurrentPan);
+
+        float heat = CurrentPan.CurrentHeat;
+        if (heat > 0f) AddHeat(heat, Time.fixedDeltaTime);
     }
 
     /// <summary>Adds heat * dt heat-seconds. Zero or negative values and an already melted item are ignored.</summary>
@@ -170,9 +200,21 @@ public class Meltable : MonoBehaviour
         float amount = heat * dt;
         if (IsMelted || amount <= 0f) return;
 
+        float before = Progress;
         m_HeatSeconds += amount;
-        ApplyMelting(Progress);
-        if (Progress >= 1f) BecomePuddle();
+        float after = Progress;
+
+        ApplyMelting(after);
+        PourMelted(after - before);
+        if (after >= 1f) FinishMelting();
+    }
+
+    // The part that melted this step goes into the pan as liquid, starting where the block sits.
+    void PourMelted(float fraction)
+    {
+        if (fraction <= 0f || CurrentPan == null) return;
+        var liquid = PanLiquid.For(CurrentPan, m_LiquidMaterial, m_DripMaterial);
+        liquid.Add(m_SolidVolume * fraction * m_LiquidYield, m_LiquidColor, m_Body.worldCenterOfMass);
     }
 
     Pan FindPan()
@@ -187,131 +229,77 @@ public class Meltable : MonoBehaviour
         return null;
     }
 
-    // Flattens and widens the visual. The bottom stays on the root origin, so the item stays on the pan.
+    bool TryStick(Pan pan)
+    {
+        if (m_Body.isKinematic) return false;
+        var panBody = pan.GetComponent<Rigidbody>();
+        if (panBody == null) return false;
+
+        var center = m_Body.worldCenterOfMass;
+        var relative = m_Body.linearVelocity - panBody.GetPointVelocity(center);
+        if (relative.magnitude > m_MaxStickSpeed) return false;
+
+        m_Joint = gameObject.AddComponent<FixedJoint>();
+        m_Joint.connectedBody = panBody;
+        m_StuckTo = pan;
+
+        if (m_Interactable != null)
+        {
+            m_OnGrab = _ => Unstick();
+            m_Interactable.selectEntered.AddListener(m_OnGrab);
+        }
+        m_Body.WakeUp();
+        return true;
+    }
+
+    void Unstick()
+    {
+        if (m_Joint != null) Destroy(m_Joint);
+        m_Joint = null;
+        m_StuckTo = null;
+        if (m_Interactable != null && m_OnGrab != null) m_Interactable.selectEntered.RemoveListener(m_OnGrab);
+        m_OnGrab = null;
+    }
+
+    // Shrinks the solid block. With f the solid fraction left, the height goes as f^0.6 and the width as f^0.2, so
+    // the volume follows f, the block slumps (gets low faster than narrow) and no size ever grows.
     void ApplyMelting(float progress)
     {
-        float eased = progress * progress * (3f - 2f * progress);
-        float spread = Mathf.Lerp(1f, m_SpreadWhenMelted, eased);
-        float height = Mathf.Lerp(1f, m_HeightWhenMelted, eased);
+        float left = Mathf.Clamp01(1f - progress);
+        float height = Mathf.Pow(left, 0.6f);
+        float width = Mathf.Pow(left, 0.2f);
 
         if (m_Visual != transform)
         {
-            m_Visual.localScale = new Vector3(m_BaseScale.x * spread, m_BaseScale.y * height, m_BaseScale.z * spread);
+            m_Visual.localScale = new Vector3(m_BaseScale.x * width, m_BaseScale.y * height, m_BaseScale.z * width);
             m_Visual.localPosition = new Vector3(m_BasePosition.x, m_BasePosition.y * height, m_BasePosition.z);
         }
 
-        ApplyLook(eased);
-    }
-
-    void ApplyLook(float melted)
-    {
         if (m_Renderer == null) return;
+        float soft = progress * progress * (3f - 2f * progress);
         m_Renderer.GetPropertyBlock(m_Block);
-        m_Block.SetColor(BaseColorId, Color.Lerp(m_SolidColor, m_MeltedColor, melted));
-        m_Block.SetFloat(SmoothnessId, Mathf.Lerp(m_SolidSmoothness, m_MeltedSmoothness, melted));
+        m_Block.SetColor(BaseColorId, Color.Lerp(m_SolidColor, m_SoftColor, soft));
+        m_Block.SetFloat(SmoothnessId, Mathf.Lerp(m_SolidSmoothness, m_SoftSmoothness, soft));
         m_Renderer.SetPropertyBlock(m_Block);
     }
 
-    void BecomePuddle()
+    void FinishMelting()
     {
         IsMelted = true;
+        var pan = CurrentPan;
+        Unstick();
 
-        // A puddle cannot be picked up. Disabling the interactable also drops it from the hand.
-        var interactable = GetComponent<XRBaseInteractable>();
-        if (interactable != null) interactable.enabled = false;
-
-        var pan = CurrentPan != null ? CurrentPan : FindPan();
-        CurrentPan = pan;
-
-        // Rest point on the pan base, found before the colliders are turned off.
-        Vector3 rest = transform.position;
-        Vector3 up = pan != null ? pan.transform.up : Vector3.up;
-        if (pan != null) TryFindPanSurface(pan, up, ref rest);
-
+        // Nothing solid is left: it cannot be seen, grabbed or hit any more. Disabling the interactable also drops it
+        // from the hand.
+        if (m_Interactable != null) m_Interactable.enabled = false;
+        foreach (var renderer in GetComponentsInChildren<Renderer>()) renderer.enabled = false;
         foreach (var collider in GetComponentsInChildren<Collider>()) collider.enabled = false;
         m_Body.isKinematic = true;
         m_Body.detectCollisions = false;
         m_Body.interpolation = RigidbodyInterpolation.None;
-
-        var forward = Vector3.ProjectOnPlane(transform.forward, up);
-        if (forward.sqrMagnitude < 1e-4f) forward = Vector3.ProjectOnPlane(transform.up, up);
-        var rotation = forward.sqrMagnitude < 1e-4f ? Quaternion.identity : Quaternion.LookRotation(forward.normalized, up);
-        transform.SetPositionAndRotation(rest, rotation);
         if (pan != null) transform.SetParent(pan.transform, true);
 
-        // Swap the box for a flat disk with the same footprint.
-        if (m_Visual != transform)
-        {
-            var filter = m_Visual.GetComponent<MeshFilter>();
-            var disk = DiskMesh();
-            if (filter != null && disk != null) filter.sharedMesh = disk;
-            m_Visual.localRotation = Quaternion.identity;
-        }
-
-        m_PuddleStartDiameter = Mathf.Max(m_BaseScale.x, m_BaseScale.z) * m_SpreadWhenMelted;
-        m_PuddleAge = 0f;
-        ApplyPuddle(0f);
-        ApplyLook(1f);
-
         OnMelted?.Invoke();
-    }
-
-    // Highest point of the pan's own colliders under the item, along the pan's down direction.
-    bool TryFindPanSurface(Pan pan, Vector3 up, ref Vector3 rest)
-    {
-        var panBody = pan.GetComponent<Rigidbody>();
-        var origin = m_Body.worldCenterOfMass + up * 0.1f;
-        int count = Physics.RaycastNonAlloc(origin, -up, m_RayHits, 0.3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-
-        float best = float.MaxValue;
-        for (int i = 0; i < count; i++)
-        {
-            var hit = m_RayHits[i];
-            if (hit.rigidbody != panBody || hit.distance >= best) continue;
-            best = hit.distance;
-            rest = hit.point;
-        }
-        return best < float.MaxValue;
-    }
-
-    void UpdatePuddle(float dt)
-    {
-        m_PuddleAge += dt;
-        float t = m_PuddleAge / m_PuddleLifetime;
-        if (t >= 1f)
-        {
-            Destroy(gameObject);
-            return;
-        }
-        ApplyPuddle(t);
-    }
-
-    // t: 0..1 over the puddle lifetime. Spreads in the first 20%, shrinks away in the last 30%.
-    void ApplyPuddle(float t)
-    {
-        if (m_Visual == transform) return;
-
-        float spreadT = Mathf.Clamp01(t / 0.2f);
-        spreadT = spreadT * spreadT * (3f - 2f * spreadT);
-        float diameter = Mathf.Lerp(m_PuddleStartDiameter, m_PuddleDiameter, spreadT);
-
-        float fade = Mathf.Clamp01((1f - t) / 0.3f);
-        diameter *= fade;
-        float thickness = m_PuddleThickness * fade;
-
-        // The built-in cylinder is 2 units tall and 1 unit wide.
-        m_Visual.localScale = new Vector3(diameter, thickness * 0.5f, diameter);
-        m_Visual.localPosition = new Vector3(0f, thickness * 0.5f, 0f);
-    }
-
-    static Mesh DiskMesh()
-    {
-        if (s_DiskMesh != null) return s_DiskMesh;
-        var temp = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        s_DiskMesh = temp.GetComponent<MeshFilter>().sharedMesh; // built-in mesh, outlives the temp object
-        temp.SetActive(false); // its collider must not touch anything before Destroy runs
-        Destroy(temp);
-        return s_DiskMesh;
     }
 
     [ContextMenu("Debug: Melt 25%")]

@@ -136,6 +136,9 @@ public class Pan : MonoBehaviour
     /// <summary>World center of the Contents volume (the middle of the pan), or the pan position when there is none.</summary>
     public Vector3 ContentsCenter => m_Contents != null ? m_Contents.transform.TransformPoint(m_Contents.center) : transform.position;
 
+    /// <summary>The box that defines the inside of the pan (disabled, used only as a shape). Used by PanLiquid.</summary>
+    public BoxCollider ContentsVolume => m_Contents;
+
     void FixedUpdate()
     {
         ReleaseInvalid();

@@ -8,7 +8,7 @@ using UnityEngine.XR.Interaction.Toolkit;
 /// <summary>
 /// Builds the fridge stock in the open scene: static colliders for the fridge shelves and walls (the fridge model
 /// has none, so anything dynamic would fall through) and one <see cref="FridgeStockSlot"/> per stock item
-/// (2 steaks on the first shelf, 4 mushrooms on the second). Every item rests on the shelf surface.
+/// (2 steaks on the first shelf, 4 mushrooms on the second, 2 pieces of butter on the third). Every item rests on the shelf surface.
 /// Running it again replaces the previous result, so it never creates duplicates.
 /// Menu: Tools > Love at First Bite > Setup Fridge Stock / Remove Fridge Stock
 /// </summary>
@@ -62,11 +62,12 @@ public static class SetupFridgeStock
         public StockItem(string path, int shelfIndex, int count) { Path = path; ShelfIndex = shelfIndex; Count = count; }
     }
 
-    // Shelf 1 (index 0) holds the steaks, shelf 2 (index 1) the mushrooms.
+    // Shelf 1 (index 0) holds the steaks, shelf 2 (index 1) the mushrooms, shelf 3 (index 2) the butter.
     static readonly StockItem[] Stock =
     {
         new StockItem("Assets/Prefabs/Ingredients/Steak.prefab", 0, 2),
         new StockItem("Assets/Prefabs/Ingredients/Mushroom.prefab", 1, 4),
+        new StockItem(CreateButter.PrefabPath, 2, 2),
     };
 
     // Builds the stock when Play is pressed, so the fridge is never empty. Does nothing if the stock exists
@@ -81,6 +82,9 @@ public static class SetupFridgeStock
     static void OnPlayModeStateChanged(PlayModeStateChange state)
     {
         if (state != PlayModeStateChange.ExitingEditMode) return;
+
+        // An older Butter.prefab has no liquid materials, so its melted butter would be invisible. Rebuild it first.
+        CreateButter.EnsurePrefab();
 
         var fridge = FindFridge();
         if (fridge == null || fridge.Find(StockName) != null) return;
@@ -105,6 +109,7 @@ public static class SetupFridgeStock
 
         RemoveOld(fridge);
         BuildColliders(fridge);
+        CreateButter.EnsurePrefab(); // the butter prefab is generated, so build it before the slots need it
 
         var stockRoot = new GameObject(StockName);
         stockRoot.transform.SetParent(fridge, false);

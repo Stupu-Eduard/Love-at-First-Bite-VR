@@ -4,8 +4,9 @@ using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 /// <summary>
-/// Builds the butter: a URP/Lit material and Butter.prefab (a small grabbable block with a Meltable component).
-/// The block is a built-in cube, so no model has to be imported. Running it again overwrites both assets and keeps
+/// Builds the butter: a URP/Lit material and Butter.prefab (a small grabbable block with a Meltable component),
+/// plus the shared liquid materials (see <see cref="LiquidMaterials"/>) the melted butter uses in the pan.
+/// The block is a built-in cube, so no model has to be imported. Running it again overwrites the assets and keeps
 /// their GUIDs, so scene references and fridge slots stay valid.
 /// Menu: Tools > Love at First Bite > Create Butter Prefab
 /// </summary>
@@ -30,17 +31,22 @@ public static class CreateButter
                   "or drag the prefab into the scene.");
     }
 
-    /// <summary>Returns the butter prefab, building it first if it does not exist yet.</summary>
+    /// <summary>Returns the butter prefab, building it first if it is missing or older than the liquid butter.</summary>
     public static GameObject EnsurePrefab()
     {
         var existing = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-        return existing != null ? existing : Build();
+        var meltable = existing != null ? existing.GetComponent<Meltable>() : null;
+        bool upToDate = meltable != null &&
+                        new SerializedObject(meltable).FindProperty("m_LiquidMaterial").objectReferenceValue != null;
+        return upToDate ? existing : Build();
     }
 
     static GameObject Build()
     {
         var material = BuildMaterial();
         if (material == null) return null;
+        var liquid = LiquidMaterials.Liquid();
+        var drop = LiquidMaterials.Drop();
 
         var root = new GameObject("Butter");
         try
@@ -63,6 +69,8 @@ public static class CreateButter
             var meltable = root.AddComponent<Meltable>();
             var so = new SerializedObject(meltable);
             so.FindProperty("m_Visual").objectReferenceValue = block.transform;
+            so.FindProperty("m_LiquidMaterial").objectReferenceValue = liquid;
+            so.FindProperty("m_DripMaterial").objectReferenceValue = drop;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             EnsureFolder("Assets/Prefabs/Ingredients");

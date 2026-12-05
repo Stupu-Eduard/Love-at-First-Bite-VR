@@ -317,12 +317,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: LoveAtFirstBite.Runtime::Meltable
   m_Visual: {fileID: 7283359004481657834}
   m_MeltHeatSeconds: 8
-  m_SpreadWhenMelted: 1.5
-  m_HeightWhenMelted: 0.25
+  m_LiquidYield: 0.8
+  m_MaxStickSpeed: 0.35
   m_SolidColor: {r: 1, g: 0.92, b: 0.55, a: 1}
-  m_MeltedColor: {r: 0.95, g: 0.75, b: 0.25, a: 1}
+  m_SoftColor: {r: 0.98, g: 0.84, b: 0.42, a: 1}
   m_SolidSmoothness: 0.25
-  m_MeltedSmoothness: 0.9
-  m_PuddleDiameter: 0.12
-  m_PuddleThickness: 0.003
-  m_PuddleLifetime: 15
+  m_SoftSmoothness: 0.85
+  m_LiquidColor: {r: 0.98, g: 0.8, b: 0.3, a: 0.8}
+  m_LiquidMaterial: {fileID: 2100000, guid: d21db96e63651a644899c1a9703186b0, type: 2}
+  m_DripMaterial: {fileID: 2100000, guid: 64c5672c12d23024c971c615fdee0294, type: 2}
