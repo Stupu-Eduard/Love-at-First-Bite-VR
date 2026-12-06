@@ -5,6 +5,7 @@
         "Unity.XR.Interaction.Toolkit",
         "Unity.XR.CoreUtils",
         "Unity.TextMeshPro",
+        "UnityEngine.UI",
         "Hanzzz.MeshSlicerFree",
         "Unity.InputSystem"
     ],

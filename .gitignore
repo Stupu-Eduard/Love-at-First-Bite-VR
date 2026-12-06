@@ -120,3 +120,5 @@ InitTestScene*.unity*
 
 # Local scene backup - never commit
 SampleScene.SLICER-BACKUP.unity
+
+.agents/
