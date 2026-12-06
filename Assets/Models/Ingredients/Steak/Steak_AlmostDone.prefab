@@ -15,6 +15,9 @@ GameObject:
   - component: {fileID: 7100000000000000001}
   - component: {fileID: 7100000000000000002}
   - component: {fileID: -2560966457932131123}
+  - component: {fileID: 1693203880021565569}
+  - component: {fileID: -2375699653592661217}
+  - component: {fileID: 6703737799977210476}
   m_Layer: 0
   m_Name: Steak_AlmostDone
   m_TagString: Untagged
@@ -286,3 +289,45 @@ MonoBehaviour:
   m_EditorClassIdentifier: LoveAtFirstBite.Runtime::LoveAtFirstBite.Slicing.Sliceable
   maxCuts: 6
   cutsSoFar: 0
+--- !u!114 &1693203880021565569
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6452987395473004570}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c758c55028b6a1746bd16984b05bb115, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LoveAtFirstBite.Runtime::LoveAtFirstBite.Flipping.Flippable
+  flipDuration: 0.35
+  flipLift: 0.04
+--- !u!114 &-2375699653592661217
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6452987395473004570}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79cfbdbe864ca434b80c326b74a4e176, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LoveAtFirstBite.Runtime::Cookable
+  m_Kind: 0
+  m_Profile: {fileID: 0}
+  m_TargetRenderer: {fileID: 0}
+  m_FlatAxisOverride: {x: 0, y: 0, z: 0}
+--- !u!114 &6703737799977210476
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6452987395473004570}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b3f74a4a883f154098eef44c0d2dd4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LoveAtFirstBite.Runtime::LoveAtFirstBite.Flipping.HotGrabLock
