@@ -83,6 +83,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _AddPrecomputedVelocity: 0
+    - _AlmostDoneAt: 0.44
     - _AlphaClip: 0
     - _AlphaToMask: 0
     - _Blend: 0
@@ -90,6 +91,8 @@ Material:
     - _BumpScale: 1
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
+    - _CookRamp: 0.49
+    - _CookedAt: 0.22
     - _Cull: 2
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
@@ -105,9 +108,9 @@ Material:
     - _Parallax: 0.005
     - _QueueOffset: 0
     - _ReceiveShadows: 1
-    - _SearDown: 0
+    - _SearDown: 0.39
     - _SearStrength: 0.9
-    - _SearUp: 0
+    - _SearUp: 0.47
     - _Smoothness: 0.3
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
@@ -118,9 +121,14 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
+    - _AlmostDoneColor: {r: 0.52, g: 0.18999997, b: 0.11499997, a: 1}
     - _BaseColor: {r: 0.692071, g: 0.10048195, b: 0.11927996, a: 1}
+    - _BurnedColor: {r: 0.003, g: 0.002, b: 0.002, a: 1}
     - _Color: {r: 0.692071, g: 0.10048195, b: 0.11927996, a: 1}
+    - _CookedColor: {r: 0.33999997, g: 0.12999997, b: 0.054999977, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _RawColor: {r: 0.69, g: 0.09999997, b: 0.11999995, a: 1}
+    - _SearAxis: {r: 0, g: 1, b: 0, a: 0}
     - _SearTint: {r: 0.059999965, g: 0.035, b: 0.025, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []
