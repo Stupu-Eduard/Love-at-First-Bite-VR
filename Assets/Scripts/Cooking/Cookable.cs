@@ -215,6 +215,22 @@ public class Cookable : MonoBehaviour
         m_AxisKnown = false;
     }
 
+    /// <summary>
+    /// Heat-seconds of the side facing down right now (the one on the pan) and of the side facing up.
+    /// Unlike HeatDownSeconds / HeatUpSeconds this follows the world, so it changes when the food is flipped.
+    /// </summary>
+    public void GetWorldSideHeat(out float bottomHeatSeconds, out float topHeatSeconds)
+    {
+        Initialize();
+        UpdateFlatAxis();
+        bool flipped = IsFlippedOver;
+        bottomHeatSeconds = flipped ? m_HeatUp : m_HeatDown;
+        topHeatSeconds = flipped ? m_HeatDown : m_HeatUp;
+    }
+
+    /// <summary>The profile entry for this ingredient kind. False when there is no profile or no entry for the kind.</summary>
+    public bool TryGetProfileEntry(out CookingProfile.Entry entry) => TryGetEntry(out entry);
+
     float SearOf(float heatSeconds)
     {
         if (!TryGetEntry(out var entry) || entry.burnedAt <= 0f) return 0f;

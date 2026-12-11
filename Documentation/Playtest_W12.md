@@ -1,0 +1,107 @@
+# Playtest W12 — Love at First Bite VR
+
+**Responsabil:** Firtescu Sebastian (Task 10 din `Sprint_W12.md`)
+**Când:** duminică 13.12, pe build-ul APK făcut sâmbătă 12.12 (feature freeze)
+**Țintă DoD:** cel puțin 3 persoane termină o rundă fără ajutor, 10 minute fără disconfort, ~72 FPS.
+
+---
+
+## 1. Pregătire (înainte să vină testerii)
+
+- [ ] APK-ul de sâmbătă instalat pe Quest 2, versiunea notată mai jos.
+- [ ] Headset încărcat (> 80 %), lentile curățate, zonă de joc (Guardian) de minim 2 × 2 m.
+- [ ] OVR Metrics Tool (sau Developer Hub) pornit pentru FPS.
+- [ ] Casting pe laptop / telefon, ca să vedem ce vede testerul.
+- [ ] O foaie (sau formularul de mai jos) pentru fiecare tester.
+- [ ] Șervețele dezinfectante pentru headset între testeri.
+
+| Build | Commit | Data |
+|---|---|---|
+| | | |
+
+## 2. Reguli pentru cel care observă
+
+- Nu explicăm nimic după ce începe runda. Spunem doar: *„Ai o întâlnire diseară și trebuie să gătești. Fă ce crezi tu."*
+- Dacă testerul e blocat mai mult de ~60 s, notăm momentul și abia apoi îl ajutăm (runda nu mai contează ca „fără ajutor").
+- Notăm ce face și ce spune, nu ce credem noi că a vrut.
+- Oprim imediat dacă spune că îi e rău.
+
+## 3. Scenariul rundei
+
+1. Meniu principal → pornește jocul.
+2. (Dacă e activ) tutorialul.
+3. Citește comanda de pe perete.
+4. Ia ingredientele din frigider.
+5. Taie carnea / ciupercile pe tocător.
+6. Pune tigaia pe ochi, aprinde focul (knob).
+7. Pune ingredientele în tigaie, condimentează, întoarce carnea.
+8. Pune mâncarea pe farfurie.
+9. Ecranul final: stele, motive, *Încearcă din nou*.
+
+## 4. Ce urmărim, pe task-uri
+
+| Task | Ce verificăm | Semn că merge |
+|---|---|---|
+| 1 Haptic | Simte prinderea, tăiatul, knob-ul, tigaia fierbinte | Reacționează / comentează la vibrații |
+| 2 Indicator de gătit | Înțelege bara de deasupra fiecărui ingredient | Scoate carnea când markerul e pe verde; întoarce carnea când clipește banda galbenă de jos |
+| 3 Comandă vizibilă | Știe ce are de gătit fără să întrebe | Se uită la tichet, bifele apar |
+| 4 Ecran final | Înțelege de ce a primit stelele | Poate spune motivul (crud / ars / timp) |
+| 5 Hint-uri | Hint-ul apare când e blocat și îl ajută | Se deblochează în < 20 s după hint |
+| 6 Muzică | Muzica nu deranjează, tick-ul crește tensiunea | Observă presiunea timpului |
+| 7 Telefon | Citește mesajele, le găsește amuzante | Zâmbește / comentează |
+| 8 Confort | Fără greață, înălțimea corectă, snap turn ok | Scor confort ≥ 4 / 5 |
+| 9 Performanță | ~72 FPS, fără sacadări la fum | FPS minim notat |
+
+### Indicatorul de gătit (Task 2): ce trebuie să priceapă testerul
+
+- Bara mare: roz (crud) → portocaliu (aproape) → **verde (gata)** → roșu închis (ars). Markerul alb arată cât de gătit e.
+- Cele două benzi subțiri de dedesubt: sus = fața de deasupra, jos = fața de pe tigaie.
+- Banda de jos clipește **galben** → e momentul să întorci carnea.
+- Markerul pulsează **verde** → ambele fețe sunt gata, scoate-o.
+- Markerul clipește **roșu** → se arde în curând.
+
+Întrebăm după rundă (fără să-i explicăm înainte): *„Ce credeai că arată bara de deasupra cărnii?"*
+
+## 5. Formular per tester
+
+Copiază blocul pentru fiecare tester.
+
+```
+Tester #__   Nume/inițiale: ______   A mai jucat VR? da / nu   A mai jucat jocul? da / nu
+
+Runda terminată:            da / nu       Fără ajutor: da / nu
+Durata rundei:              __:__
+Stele obținute:             1 / 2 / 3     Motive afișate: ____________
+Unde s-a blocat (moment + ce):
+  - 
+  - 
+A înțeles indicatorul de gătit?   deloc / parțial / complet
+  - a întors carnea la semnal?    da / nu
+  - a scos-o pe verde?            da / nu
+Hint-urile l-au ajutat?           da / nu / n-au apărut
+Confort (1 = rău, 5 = perfect):   1 2 3 4 5
+Greață / amețeală:                nu / puțin / da (la minutul __)
+FPS minim observat:               ___
+Bug-uri văzute:
+  - 
+Ce i-a plăcut cel mai mult:
+Ce l-a enervat cel mai mult:
+Citat:
+```
+
+## 6. Rezultate (se completează duminică)
+
+| # | Terminat fără ajutor | Stele | Confort | A înțeles indicatorul | Bug-uri |
+|---|---|---|---|---|---|
+| 1 | | | | | |
+| 2 | | | | | |
+| 3 | | | | | |
+| 4 | | | | | |
+
+**DoD atins?** ≥ 3 runde fără ajutor: ☐ · 10 min fără disconfort: ☐ · ~72 FPS: ☐
+
+## 7. Bug-uri găsite → acțiuni
+
+| Bug | Severitate (blocant / mare / mic) | Responsabil | Rezolvat |
+|---|---|---|---|
+| | | | |
