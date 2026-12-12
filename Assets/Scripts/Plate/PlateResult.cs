@@ -7,7 +7,19 @@ public readonly struct PlateResult
         BaseScore = baseScore;
         IngredientCount = ingredientCount;
         AlarmCount = alarmCount;
+        Order = default;
+        TimedOut = false;
     }
+
+    public PlateResult(PlateResult score, ServedOrder order, bool timedOut)
+        : this(score.Rating, score.BaseScore, score.IngredientCount, score.AlarmCount)
+    {
+        Order = order;
+        TimedOut = timedOut;
+    }
+
+    public ServedOrder Order { get; }
+    public bool TimedOut { get; }
 
     /// <summary>Final rating, 0 to 100.</summary>
     public int Rating { get; }

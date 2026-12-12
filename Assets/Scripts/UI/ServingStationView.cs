@@ -1,0 +1,45 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+
+public sealed class ServingStationView : MonoBehaviour
+{
+    [SerializeField] XRSimpleInteractable bell;
+    [SerializeField] Button retry;
+    [SerializeField] Text clock, steak, mushrooms, headline, details;
+    [SerializeField] Image[] stars;
+    [SerializeField] RectTransform resultPanel;
+
+    public XRSimpleInteractable Bell => bell;
+    public Button Retry => retry;
+
+    static string FormatTime(int seconds) => $"{seconds / 60:00}:{seconds % 60:00}";
+    public void ShowTime(int seconds) => clock.text = FormatTime(seconds);
+
+    public void ShowTicket(ServedOrder order)
+    {
+        steak.text = order.SteakReady ? "[x]  Friptură" : "[  ]  Friptură";
+        mushrooms.text = order.MushroomsReady ? "[x]  Ciuperci" : "[  ]  Ciuperci";
+    }
+
+    public void ShowResult(PlateResult result, int secondsLeft)
+    {
+        var order = result.Order;
+        headline.text = result.TimedOut ? "Timpul a expirat" : "Comandă servită";
+        details.text = $"{order.Summary()}\nTimp rămas {FormatTime(secondsLeft)}";
+        for (int i = 0; i < stars.Length; i++)
+            stars[i].color = i < order.Stars ? new Color(1f, 0.80f, 0.33f) : new Color(0.35f, 0.32f, 0.31f);
+
+        // Place once in front of the player so the panel stays steady while pointing at Retry.
+        if (Camera.main != null)
+        {
+            var head = Camera.main.transform;
+            var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
+            forward.Normalize();
+            resultPanel.SetPositionAndRotation(head.position + forward * 0.85f - Vector3.up * 0.08f,
+                Quaternion.LookRotation(forward, Vector3.up));
+        }
+        resultPanel.gameObject.SetActive(true);
+    }
+}

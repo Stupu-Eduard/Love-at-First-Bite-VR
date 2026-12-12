@@ -316,8 +316,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: LoveAtFirstBite.Runtime::Cookable
   m_Kind: 0
-  m_Profile: {fileID: 0}
-  m_TargetRenderer: {fileID: 0}
+  m_Profile: {fileID: 11400000, guid: 5b82802525f63734d97a2aae3925f1b2, type: 2}
+  m_TargetRenderer: {fileID: 4795596556454754767}
   m_FlatAxisOverride: {x: 0, y: 0, z: 0}
 --- !u!114 &539591063765593913
 MonoBehaviour:

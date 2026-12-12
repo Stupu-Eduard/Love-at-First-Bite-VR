@@ -77,6 +77,7 @@ public class TutorialManager : MonoBehaviour
     bool m_HasRotation;
 
     Burner[] m_Burners;
+    ServingPlate m_ServingPlate;
 
     /// <summary>Called by the builder to wire references without the Inspector.</summary>
     public void Configure(List<Step> steps, Canvas canvas, TextMeshProUGUI stepText,
@@ -104,6 +105,7 @@ public class TutorialManager : MonoBehaviour
         }
 
         if (Camera.main != null) m_Camera = Camera.main.transform; // the camera actually rendering
+        m_ServingPlate = FindFirstObjectByType<ServingPlate>();
         m_Burners = FindObjectsByType<Burner>(FindObjectsSortMode.None);
 
         if (m_Canvas != null) m_Canvas.gameObject.SetActive(true);
@@ -199,9 +201,11 @@ public class TutorialManager : MonoBehaviour
             case Trigger.ButterMelted: return AnyButterMelted();
             case Trigger.SteakInPan: return AnySteak(IsInPan);
             case Trigger.SteakSeasoned: return AnySteak(HasSaltAndPepper);
-            case Trigger.SteakCooked: return AnySteak(c => c.State == CookState.Cooked);
+            case Trigger.SteakCooked: return AnySteak(c => c.ServingState == CookState.Cooked);
             case Trigger.BurnersOff: return AllBurnersOff();
-            case Trigger.CookedSteakOnPlate: return AnySteak(c => c.State == CookState.Cooked && IsOnPlate(c));
+            case Trigger.CookedSteakOnPlate:
+                if (m_ServingPlate != null) return m_ServingPlate.Read().SteakReady;
+                return AnySteak(c => c.ServingState == CookState.Cooked && IsOnPlate(c));
             default: return false;
         }
     }
