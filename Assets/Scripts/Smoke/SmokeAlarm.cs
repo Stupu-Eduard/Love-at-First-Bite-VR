@@ -112,7 +112,8 @@ public class SmokeAlarm : MonoBehaviour
             Debug.Log($"[SmokeAlarm] Alarm #{KitchenIncidentLog.SmokeAlarmCount}: {burned.Kind} burned.");
         }
 
-        SetLamp(m_State.IsActive && LampOn(Time.time, m_BlinkPeriod));
+        bool lit = m_State.IsActive && LampOn(Time.time, m_BlinkPeriod);
+        if (lit != IsLampLit) SetLamp(lit);
     }
 
     // A burned ingredient that is making smoke in any of the pans, or null.

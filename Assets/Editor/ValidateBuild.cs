@@ -1,14 +1,22 @@
 #if UNITY_EDITOR
 using System.Text;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.SceneManagement;
+using UnityEditor.XR.Management;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.XR.OpenXR;
+using UnityEngine.XR.OpenXR.Features;
+using UnityEngine.XR.OpenXR.Features.Interactions;
+using UnityEngine.XR.OpenXR.Features.MetaQuestSupport;
 
 /// <summary>
-/// Batch self-check for the menu + tutorial wiring. Opens both scenes and asserts the key objects and
-/// references exist, so problems show up in the log instead of at runtime on the headset.
+/// Batch self-check for the menu + tutorial wiring and Quest Android performance setup. Opens both scenes and
+/// asserts the key objects and settings exist, so problems show up in the log instead of at runtime on the headset.
 /// Menu: Tools > Love at First Bite > Validate Build (also runnable with -executeMethod ValidateBuild.Run).
 /// </summary>
 public static class ValidateBuild
@@ -23,8 +31,10 @@ public static class ValidateBuild
         s_Log.Clear();
 
         CheckBuildSettings();
+        CheckQuestPerformance();
         CheckMainMenu();
         CheckTutorial();
+        CheckSampleScenePerformance();
 
         s_Log.Insert(0, s_Problems == 0
             ? "[Validate] ALL CHECKS PASSED.\n"
@@ -108,6 +118,131 @@ public static class ValidateBuild
         bool hasCookable = Object.FindFirstObjectByType<Cookable>() != null;
         s_Log.AppendLine($"  INFO functional cooking in scene -> Burner:{hasBurner} Pan:{hasPan} Cookable:{hasCookable} " +
                          "(false = that step needs the Continue fallback).");
+    }
+
+    static void CheckQuestPerformance()
+    {
+        s_Log.AppendLine("Quest / Android Build & Performance (Task 9):");
+
+        if (PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android) == ScriptingImplementation.IL2CPP)
+            Ok("Android scripting backend is IL2CPP.");
+        else Fail("Android scripting backend must be IL2CPP.");
+
+        if ((PlayerSettings.Android.targetArchitectures & AndroidArchitecture.ARM64) != 0)
+            Ok("Android target architecture includes ARM64.");
+        else Fail("Android target architecture must include ARM64.");
+
+        var apis = PlayerSettings.GetGraphicsAPIs(BuildTarget.Android);
+        if (apis != null && apis.Length > 0 && apis[0] == GraphicsDeviceType.Vulkan)
+            Ok("Android primary Graphics API is Vulkan.");
+        else Fail("Android primary Graphics API should be Vulkan.");
+
+        if (PlayerSettings.colorSpace == ColorSpace.Linear) Ok("Color space is Linear.");
+        else Fail("Color space should be Linear.");
+
+        if ((int)PlayerSettings.Android.minSdkVersion >= 29)
+            Ok($"Android Min SDK is API {(int)PlayerSettings.Android.minSdkVersion}.");
+        else Fail($"Android Min SDK ({(int)PlayerSettings.Android.minSdkVersion}) should be >= 29 for Quest 2/3.");
+
+        if (PlayerSettings.Android.applicationEntry == AndroidApplicationEntry.GameActivity)
+            Ok("Android Application Entry is GameActivity.");
+        else Fail("Android Application Entry should be GameActivity for Unity 6 + Meta Quest.");
+
+        var xrGeneral = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.Android);
+        bool hasOpenXR = false;
+        if (xrGeneral != null && xrGeneral.Manager != null)
+        {
+            foreach (var loader in xrGeneral.Manager.activeLoaders)
+                if (loader is OpenXRLoader) hasOpenXR = true;
+        }
+        if (hasOpenXR) Ok("Android XR Loader includes OpenXR.");
+        else Fail("Android XR Loader is missing OpenXR.");
+
+        var openXr = OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Android);
+        if (openXr == null)
+        {
+            Fail("Android OpenXRSettings asset not found.");
+        }
+        else
+        {
+            if (openXr.renderMode == OpenXRSettings.RenderMode.SinglePassInstanced)
+                Ok("OpenXR render mode is Single Pass Instanced (Multi-view).");
+            else Fail("OpenXR render mode should be Single Pass Instanced.");
+
+            if (openXr.latencyOptimization == OpenXRSettings.LatencyOptimization.PrioritizeInputPolling)
+                Ok("OpenXR latency optimization is PrioritizeInputPolling.");
+            else Fail("OpenXR latency optimization should be PrioritizeInputPolling.");
+
+            CheckOpenXRFeature<MetaQuestFeature>(openXr, "Meta Quest Support");
+            CheckOpenXRFeature<OculusTouchControllerProfile>(openXr, "Oculus Touch Controller Profile (Quest 2)");
+            CheckOpenXRFeature<MetaQuestTouchPlusControllerProfile>(openXr, "Meta Quest Touch Plus Profile (Quest 3)");
+            CheckOpenXRFeature<FoveatedRenderingFeature>(openXr, "Foveated Rendering");
+        }
+
+        var mobileRp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
+        if (mobileRp == null)
+        {
+            Fail("Assets/Settings/Mobile_RPAsset.asset not found.");
+        }
+        else
+        {
+            if (!mobileRp.supportsMainLightShadows && !mobileRp.supportsAdditionalLightShadows)
+                Ok("Mobile URP realtime shadows disabled (baked lighting only).");
+            else Fail("Mobile URP still has realtime shadows enabled.");
+
+            if (!mobileRp.supportsHDR) Ok("Mobile URP HDR disabled (LDR tile memory optimization).");
+            else Fail("Mobile URP HDR should be disabled for Quest performance.");
+
+            if (mobileRp.msaaSampleCount >= 2) Ok($"Mobile URP MSAA is {mobileRp.msaaSampleCount}x.");
+            else Fail($"Mobile URP MSAA is {mobileRp.msaaSampleCount}x (2x or 4x recommended for VR).");
+
+            if (mobileRp.useSRPBatcher) Ok("Mobile URP SRP Batcher enabled.");
+            else Fail("Mobile URP SRP Batcher should be enabled.");
+        }
+    }
+
+    static void CheckOpenXRFeature<T>(OpenXRSettings settings, string label) where T : OpenXRFeature
+    {
+        var feature = settings.GetFeature<T>();
+        if (feature != null && feature.enabled) Ok($"OpenXR Android feature enabled: {label}.");
+        else Fail($"OpenXR Android feature missing or disabled: {label}.");
+    }
+
+    static void CheckSampleScenePerformance()
+    {
+        // SampleScene is already open after CheckTutorial().
+        s_Log.AppendLine("SampleScene Baked Lighting & Smoke (Task 9):");
+
+        if (Lightmapping.lightingDataAsset != null) Ok($"Baked LightingDataAsset assigned ({Lightmapping.lightingDataAsset.name}).");
+        else Fail("SampleScene has no baked LightingDataAsset.");
+
+        var lights = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        int realtimeLights = 0;
+        for (int i = 0; i < lights.Length; i++)
+            if (lights[i].lightmapBakeType != LightmapBakeType.Baked) realtimeLights++;
+        if (lights.Length > 0 && realtimeLights == 0) Ok($"All {lights.Length} active scene lights are Baked.");
+        else Fail($"Expected >0 baked lights and 0 realtime lights, found {lights.Length} total ({realtimeLights} non-baked).");
+
+        if (Object.FindFirstObjectByType<LightProbeGroup>() != null) Ok("LightProbeGroup present for dynamic objects.");
+        else Fail("No LightProbeGroup in SampleScene (dynamic objects won't receive baked light).");
+
+        var emitters = Object.FindObjectsByType<SmokeEmitter>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (emitters.Length == 0)
+        {
+            Fail("No SmokeEmitter found in SampleScene.");
+        }
+        else
+        {
+            int maxParticles = 0;
+            for (int i = 0; i < emitters.Length; i++)
+            {
+                var ps = emitters[i].GetComponentInChildren<ParticleSystem>(true);
+                if (ps != null && ps.main.maxParticles > maxParticles) maxParticles = ps.main.maxParticles;
+            }
+            if (maxParticles > 0 && maxParticles <= 30)
+                Ok($"{emitters.Length} SmokeEmitter(s) capped at <= {maxParticles} max particles.");
+            else Fail($"SmokeEmitter maxParticles={maxParticles} (expected 1..30 for Quest).");
+        }
     }
 
     static void CheckRef(SerializedObject so, string prop, string label)
