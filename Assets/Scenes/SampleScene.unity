@@ -3193,6 +3193,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 621462819}
+  - component: {fileID: 728120401}
   m_Layer: 0
   m_Name: Kitchen_Graybox
   m_TagString: Untagged
@@ -3200,6 +3201,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &728120401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 621462818}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2060ed9d3d1f46a4cbfc7bb5a66ac2a5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: LoveAtFirstBite.Runtime::KitchenRound
+  plate: {fileID: 728120402}
+  stationPrefab: {fileID: 627770862086483135, guid: 1a64f1698cd6d3e4ba319f77ef354566, type: 3}
 --- !u!4 &621462819
 Transform:
   m_ObjectHideFlags: 0
@@ -3840,13 +3855,13 @@ MonoBehaviour:
   - Text: 'Pune sare SI piper pe carne: intoarce solnita si pipernita deasupra ei.'
     Trigger: 6
     Target: {fileID: 1704196144}
-  - Text: Asteapta pana carnea devine COOKED (maro). Nu o lasa sa se arda!
+  - Text: Intoarce friptura cand banda de jos clipeste galben. Gateste ambele fete pana cand indicatorul pulseaza verde.
     Trigger: 7
     Target: {fileID: 2069377267}
   - Text: 'Stinge focul: roteste butonul inapoi la OFF.'
     Trigger: 8
     Target: {fileID: 1194601804}
-  - Text: Pune friptura gatita in farfurie.
+  - Text: Pune friptura gatita pe farfuria de langa clopotel.
     Trigger: 9
     Target: {fileID: 1527626020}
   m_Canvas: {fileID: 1833368792}
@@ -8948,6 +8963,7 @@ GameObject:
   - component: {fileID: 1527626021}
   - component: {fileID: 1527626026}
   - component: {fileID: 1527626025}
+  - component: {fileID: 728120402}
   m_Layer: 0
   m_Name: Plate_A
   m_TagString: Untagged
@@ -8955,6 +8971,18 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &728120402
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1527626019}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ac87497d747537459893739040534ad, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: LoveAtFirstBite.Runtime::ServingPlate
 --- !u!4 &1527626020
 Transform:
   m_ObjectHideFlags: 0

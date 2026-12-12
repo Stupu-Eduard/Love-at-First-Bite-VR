@@ -210,11 +210,11 @@ public static class BuildTutorial
             TutorialManager.Trigger.SteakInPan, "Pan");
         Add("Pune sare SI piper pe carne: intoarce solnita si pipernita deasupra ei.",
             TutorialManager.Trigger.SteakSeasoned, "Salt");
-        Add("Asteapta pana carnea devine COOKED (maro). Nu o lasa sa se arda!",
+        Add("Intoarce friptura cand banda de jos clipeste galben. Gateste ambele fete pana cand indicatorul pulseaza verde.",
             TutorialManager.Trigger.SteakCooked, "Pan");
         Add("Stinge focul: roteste butonul inapoi la OFF.",
             TutorialManager.Trigger.BurnersOff, "StoveControls");
-        Add("Pune friptura gatita in farfurie.",
+        Add("Pune friptura gatita pe farfuria de langa clopotel.",
             TutorialManager.Trigger.CookedSteakOnPlate, "Plate_A");
 
         return steps;

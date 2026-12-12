@@ -58,9 +58,6 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 6452987395473004570, guid: 1c916d98b7c349529febac66b6ca5836, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 879009396357989740}
-    - targetCorrespondingSourceObject: {fileID: 6452987395473004570, guid: 1c916d98b7c349529febac66b6ca5836, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 4417201395827160318}
     - targetCorrespondingSourceObject: {fileID: 6452987395473004570, guid: 1c916d98b7c349529febac66b6ca5836, type: 3}
       insertIndex: -1
@@ -69,32 +66,11 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: -2682095256515296855}
   m_SourcePrefab: {fileID: 100100000, guid: 1c916d98b7c349529febac66b6ca5836, type: 3}
---- !u!23 &7743433024620536260 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 4795596556454754767, guid: 1c916d98b7c349529febac66b6ca5836, type: 3}
-  m_PrefabInstance: {fileID: 3025102730140801035}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &8103892448992198673 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 6452987395473004570, guid: 1c916d98b7c349529febac66b6ca5836, type: 3}
   m_PrefabInstance: {fileID: 3025102730140801035}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &879009396357989740
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8103892448992198673}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 79cfbdbe864ca434b80c326b74a4e176, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: LoveAtFirstBite.Runtime::Cookable
-  m_Kind: 0
-  m_Profile: {fileID: 11400000, guid: 5b82802525f63734d97a2aae3925f1b2, type: 2}
-  m_TargetRenderer: {fileID: 7743433024620536260}
-  m_FlatAxisOverride: {x: 0, y: 0, z: 0}
 --- !u!114 &4417201395827160318
 MonoBehaviour:
   m_ObjectHideFlags: 0

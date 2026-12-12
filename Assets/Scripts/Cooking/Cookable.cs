@@ -8,7 +8,7 @@ using UnityEngine;
 ///
 /// Heat is kept for each side of the food. The flat side that points down is the one on the pan, so it gets the heat.
 /// After the player flips the food, the other side starts to cook while the first keeps what it had.
-/// The state (and so the smoke, the alarm and the plate score) follows the MOST cooked side.
+/// The state used by smoke and the alarm follows the most cooked side.
 ///
 /// How it looks depends on the materials of the profile:
 ///  - If they use the CookableSear shader, ONE material is used and every side shows its own state: the side on the pan
@@ -62,6 +62,18 @@ public class Cookable : MonoBehaviour
 
     public IngredientKind Kind => m_Kind;
     public CookState State => m_State;
+
+    /// <summary>A steak with one browned side still needs turning before it can be served.</summary>
+    public CookState ServingState
+    {
+        get
+        {
+            if (m_Kind != IngredientKind.Steak || m_State != CookState.Cooked) return m_State;
+            if (!TryGetEntry(out var entry)) return CookState.AlmostDone;
+            var cue = CookIndicatorModel.CueFor(entry, m_HeatDown, m_HeatUp);
+            return (cue & CookCue.Ready) != 0 ? CookState.Cooked : CookState.AlmostDone;
+        }
+    }
 
     /// <summary>Heat-seconds of the most cooked side. This is what the state is based on.</summary>
     public float HeatSeconds => Mathf.Max(m_HeatDown, m_HeatUp);
