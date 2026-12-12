@@ -2,8 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// Smoke coming out of a pan while it smokes (Pan.IsSmoking): a burned ingredient is stuck to it and the pan gets heat,
-/// or got heat a few seconds ago. It only switches the emission of a ParticleSystem on and off. When the smoke ends,
-/// no new particles appear and the puffs already in the air fade away on their own (the system keeps playing).
+/// or got heat a few seconds ago. When the smoke ends, emission stops at once while existing puffs fade out; once no
+/// puffs remain, the particle system stops so it stays idle on Quest.
 /// The particle system should simulate in World space, so the smoke stays behind when the pan moves.
 /// </summary>
 public class SmokeEmitter : MonoBehaviour
@@ -35,7 +35,15 @@ public class SmokeEmitter : MonoBehaviour
     void Update()
     {
         bool want = m_Pan != null && m_Pan.IsSmoking;
-        if (want != IsSmoking) Apply(want);
+        if (want != IsSmoking)
+        {
+            Apply(want);
+            return;
+        }
+
+        // Put the system to sleep once the last puff fades out, instead of keeping it ticking for the rest of the round.
+        if (!IsSmoking && m_Particles != null && m_Particles.isPlaying && m_Particles.particleCount == 0)
+            m_Particles.Stop(false, ParticleSystemStopBehavior.StopEmitting);
     }
 
     void Apply(bool smoking)
@@ -46,7 +54,7 @@ public class SmokeEmitter : MonoBehaviour
         var emission = m_Particles.emission;
         emission.enabled = smoking;
 
-        // Keep playing when switching off: the emission is off, but existing puffs finish their life.
-        if (smoking && !m_Particles.isPlaying) m_Particles.Play();
+        // Keep playing when switching off so existing puffs finish fading out; Update stops it once particleCount is 0.
+        if (smoking && !m_Particles.isPlaying) m_Particles.Play(false);
     }
 }

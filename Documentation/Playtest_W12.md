@@ -52,6 +52,39 @@
 | 8 Confort | Fără greață, înălțimea corectă, snap turn ok | Scor confort ≥ 4 / 5 |
 | 9 Performanță | ~72 FPS, fără sacadări la fum | FPS minim notat |
 
+### Confort și performanță (taskurile 8 și 9)
+
+În Unity, deschide `Assets/Scenes/SampleScene.unity`, pornește **Play** și dă click în fereastra **Game**. Pentru mers și rotire, selectează **Primary 2D Axis** în simulator (tasta `1` dacă este selectat alt mod).
+
+| Acțiune | Simulator | Quest 2 | Ce urmărești |
+|---|---|---|---|
+| Mers | Ține `Left Shift` și apasă `W/A/S/D` | Joystick stâng | Marginile imaginii se întunecă în mers și revin treptat când te oprești. |
+| Rotire | Ține `Space` și apasă scurt `A` sau `D` | Joystick drept, scurt spre stânga sau dreapta | Imaginea se rotește cu 45° la o apăsare scurtă. |
+| Ridicare / coborâre | `Page Up` / `Page Down` | `Y` / `X` pe controllerul stâng | Camera și mâinile se deplasează împreună câte 5 cm. Setarea se păstrează la următoarea rundă. |
+
+#### Build Android pentru colegul cu Quest 3
+
+1. Ia ultima versiune a branchului `W12-Tasks6&8` și notează commitul cu `git rev-parse --short HEAD`. Dacă ai deja branchul local, în PowerShell poți folosi `git switch 'W12-Tasks6&8'` și apoi `git pull --ff-only`.
+2. Deschide proiectul cu **Unity 6000.3.25f1**. În Unity Hub, instalarea acestei versiuni trebuie să includă **Android Build Support**, **Android SDK & NDK Tools** și **OpenJDK**.
+3. Rulează **Tools → Love at First Bite → Validate Build** și verifică în Console mesajul `[Validate] ALL CHECKS PASSED.` (verifică scenele, iluminarea baked + light probes, profilul `Mobile` fără umbre realtime / HDR off / 4x MSAA, OpenXR Single Pass Instanced + Foveated Rendering și profilurile de controllere Touch / Touch Plus).
+4. În **File → Build Profiles**, activează platforma **Android**. În **Scene List**, verifică dacă sunt bifate `MainMenu` și `SampleScene`, în această ordine.
+5. Conectează casca prin USB, cu **Developer Mode** activ, și acceptă cererea de depanare USB în cască. Selectează casca la **Run Device**. Lasă **Development Build** și **Build App Bundle** debifate și apasă **Build And Run** pentru a instala APK-ul de test (apare în **Unknown Sources** ca **Love at First Bite VR**).
+
+#### Măsurarea pe cască (10 minute)
+
+1. În **OVR Metrics Tool**, activează **Report Mode** pentru înregistrare. În HUD afișează **App FPS**, rata de refresh, timpul CPU/GPU și cadrele întârziate (*stale frames*). Pornește APK-ul instalat direct pe cască. [Ghidul Meta pentru OVR Metrics Tool](https://developers.meta.com/vr/documentation/unity/ts-ovrmetricstool/)
+2. Începe cronometrul când intri în bucătărie. În primele 2 minute mergi și rotește-te, apoi privește plita cel puțin 30 s cu tigaia fără fum. Verifică dacă blatul, mâinile și ingredientele se văd bine.
+3. În următoarele 4 minute pune o ciupercă în tigaie și ține-o pe aceeași parte cu focul pe **High**. Profilul de gătit o arde după aproximativ 24 s de contact continuu. Privește plita din același loc cel puțin 30 s cu fum și alarma pornită. Notează momentele la care începe și se oprește fumul, ca să le poți găsi în înregistrare.
+4. Până la minutul 10 oprește focul, urmărește cum se sting ultimele particule, reaprinde focul și continuă runda normal. Salvează raportul CSV. Notează FPS-ul obișnuit și minim în fiecare interval și durata scăderilor sub 72. Bugetul pentru 72 FPS este de **13,9 ms pe cadru**. Înregistrează rata de refresh efectivă a căștii chiar dacă diferă de 72 Hz.
+
+| Model / commit / refresh (Hz) | Interval | App FPS obișnuit / minim | CPU / GPU (ms) | Timp sub 72 FPS / cadre întârziate |
+|---|---|---|---|---|
+| | Fără fum | | | |
+| | Cu fum și alarmă | | | |
+| | Sfârșitul rundei | | | |
+
+Atașează CSV-ul și notează eventualul disconfort. Rezultatul colegului se consemnează la **Quest 3**. Pentru criteriul de acceptare din sprint se repetă aceeași rundă pe **Quest 2**.
+
 ### Indicatorul de gătit (Task 2): ce trebuie să priceapă testerul
 
 - Bara mare: roz (crud) → portocaliu (aproape) → **verde (gata)** → roșu închis (ars). Markerul alb arată cât de gătit e.
