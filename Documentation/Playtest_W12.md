@@ -52,6 +52,18 @@
 | 8 Confort | Fără greață, înălțimea corectă, snap turn ok | Scor confort ≥ 4 / 5 |
 | 9 Performanță | ~72 FPS, fără sacadări la fum | FPS minim notat |
 
+### Confort și performanță (taskurile 8 și 9)
+
+În Unity, deschide `Assets/Scenes/SampleScene.unity`, pornește **Play** și dă click în fereastra **Game**. Pentru mers și rotire, selectează **Primary 2D Axis** în simulator (tasta `1` dacă este selectat alt mod).
+
+| Acțiune | Simulator | Quest 2 | Ce urmărești |
+|---|---|---|---|
+| Mers | Ține `Left Shift` și apasă `W/A/S/D` | Joystick stâng | Marginile imaginii se întunecă în mers și revin treptat când te oprești. |
+| Rotire | Ține `Space` și apasă scurt `A` sau `D` | Joystick drept, scurt spre stânga sau dreapta | Imaginea se rotește cu 45° la o apăsare scurtă. |
+| Ridicare / coborâre | `Page Up` / `Page Down` | `Y` / `X` pe controllerul stâng | Camera și mâinile se deplasează împreună câte 5 cm. Setarea se păstrează la următoarea rundă. |
+
+Pe Quest 2, pornește APK-ul direct pe cască și urmărește **App FPS** timp de 10 minute. Compară aceeași vedere spre plită înainte și după ce un ingredient ars începe să scoată fum. Notează FPS-ul minim, durata scăderilor și cum s-a simțit jucătorul. La 72 FPS, bugetul este de aproximativ 13,9 ms pe cadru.
+
 ### Indicatorul de gătit (Task 2): ce trebuie să priceapă testerul
 
 - Bara mare: roz (crud) → portocaliu (aproape) → **verde (gata)** → roșu închis (ars). Markerul alb arată cât de gătit e.

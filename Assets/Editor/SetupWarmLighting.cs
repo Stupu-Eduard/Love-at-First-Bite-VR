@@ -39,32 +39,43 @@ public static class SetupWarmLighting
         RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
         RenderSettings.reflectionIntensity = 0.3f;
 
-        // 2) Lights, replacing a previous run.
-        var old = GameObject.Find(RootName);
-        if (old != null) Undo.DestroyObjectImmediate(old);
-
-        var root = new GameObject(RootName);
-        Undo.RegisterCreatedObjectUndo(root, "Setup warm lighting");
+        // Keep the lights' scene IDs and the kitchen's baked light probes when rerunning setup.
+        var root = GameObject.Find(RootName);
+        if (root == null)
+        {
+            root = new GameObject(RootName);
+            Undo.RegisterCreatedObjectUndo(root, "Setup warm lighting");
+        }
+        bool baked = root.GetComponent<LightProbeGroup>() != null;
 
         foreach (var def in Lights)
         {
-            var go = new GameObject(def.Name);
-            go.transform.SetParent(root.transform, false);
-            go.transform.position = def.Pos;
+            var child = root.transform.Find(def.Name);
+            if (child == null)
+            {
+                child = new GameObject(def.Name).transform;
+                Undo.RegisterCreatedObjectUndo(child.gameObject, "Create warm light");
+                child.SetParent(root.transform, false);
+            }
+            Undo.RecordObject(child, "Position warm light");
+            child.position = def.Pos;
 
-            var l = go.AddComponent<Light>();
+            if (!child.TryGetComponent<Light>(out var l)) l = Undo.AddComponent<Light>(child.gameObject);
+            Undo.RecordObject(l, "Configure warm light");
             l.type = LightType.Point;
             l.color = Warm;
             l.range = def.Range;
             l.intensity = def.Intensity;
-            l.shadows = LightShadows.None; // cheap on Quest 2
+            l.lightmapBakeType = baked ? LightmapBakeType.Baked : LightmapBakeType.Realtime;
+            l.shadows = baked ? LightShadows.Soft : LightShadows.None;
         }
 
         DynamicGI.UpdateEnvironment();
         var scene = root.scene;
         EditorSceneManager.MarkSceneDirty(scene);
         Selection.activeGameObject = root;
-        Debug.Log($"[Lighting] Created {Lights.Length} warm point lights, skybox removed. Save the scene with Ctrl+S.");
+        Debug.Log(baked ? "[Lighting] Warm lights updated. Generate Lighting again after changing the baked scene."
+            : "[Lighting] Warm lights updated. Save the scene with Ctrl+S.");
     }
 }
 #endif
