@@ -94,6 +94,16 @@ public class PhoneChat
     public int AnsweredCount { get; private set; }
     public int IgnoredCount { get; private set; }
     public IReadOnlyList<Line> Lines => m_Lines;
+    public string Invitation { get; private set; }
+
+    // Informational only: keep it in history, outside the timed reply/mood state machine.
+    public bool DeliverInvitation(string text)
+    {
+        if (m_Lines.Count != 0 || string.IsNullOrWhiteSpace(text)) return false;
+        Invitation = text;
+        Add(Sender.Her, text);
+        return true;
+    }
     public float ReplyWindow => m_Settings.ReplyWindow;
 
     /// <summary>Seconds since the chat started.</summary>

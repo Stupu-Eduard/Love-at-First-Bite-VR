@@ -118,6 +118,9 @@ public class PhoneMessenger : MonoBehaviour
     [SerializeField] int m_Seed;
 
     PhoneChat m_Chat;
+    bool m_WaitingForWakeUp;
+    string m_Invitation;
+    public event System.Action<double> InvitationDelivered;
     PhoneScreen m_Screen;
     PhoneConversation m_RuntimeConversation;
     XRGrabInteractable m_Grab;
@@ -167,6 +170,7 @@ public class PhoneMessenger : MonoBehaviour
             conversation = m_RuntimeConversation;
         }
 
+        m_Invitation = conversation.Invitation;
         var settings = new PhoneChat.Settings
         {
             RoundDuration = m_RoundSeconds,
@@ -274,7 +278,7 @@ public class PhoneMessenger : MonoBehaviour
             }
             if (m_Round != null)
             {
-                if (!m_Round.isActiveAndEnabled) return false;
+                if (!m_Round.IsRunning) return false; // the round starts after the wake-up invitation
                 m_Round.OnMealServed += OnRoundEnded;
             }
         }
@@ -289,10 +293,24 @@ public class PhoneMessenger : MonoBehaviour
         StopBuzz();
     }
 
+    public void WaitForWakeUp() => m_WaitingForWakeUp = true;
+
+    public void DeliverWakeUpInvitation()
+    {
+        if (!m_WaitingForWakeUp || !m_Chat.DeliverInvitation(m_Invitation)) return;
+        m_WaitingForWakeUp = false;
+        Ping();
+        m_Screen.Render(m_Chat, IsHeld);
+        InvitationDelivered?.Invoke(Time.timeAsDouble);
+        if (!IsHeld && Camera.main != null)
+            m_Screen.ShowBedsideNotification(Camera.main.transform, m_Invitation);
+    }
+
     void Update()
     {
-        if (!CheckStarted()) return;
-        m_Chat.Tick(Time.deltaTime);
+        // The timed messages run with the kitchen round; the wake-up invitation is delivered separately.
+        bool started = CheckStarted();
+        if (started && !m_WaitingForWakeUp) m_Chat.Tick(Time.deltaTime);
 
         bool held = IsHeld;
         if (m_Chat.CurrentPhase == PhoneChat.Phase.Pending && !held && Time.time >= m_NextPingTime)

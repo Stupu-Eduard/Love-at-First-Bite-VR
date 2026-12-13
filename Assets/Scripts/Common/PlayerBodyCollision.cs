@@ -238,7 +238,8 @@ public class PlayerBodyCollision : MonoBehaviour
         }
     }
 
-    void SyncInitialPosition()
+    // Rebase the sweep after an intentional spawn/teleport, as well as on enable.
+    public void SyncInitialPosition()
     {
         var cam = CameraTransform;
         if (cam == null || m_Controller == null)

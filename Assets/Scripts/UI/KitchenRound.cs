@@ -9,27 +9,45 @@ public sealed class KitchenRound : MonoBehaviour
     const double Duration = 600;
     [SerializeField] ServingPlate plate;
     [SerializeField] ServingStationView stationPrefab;
+    [SerializeField] BedsideWakeUp wakeUp;
 
     ServingStationView view;
     double deadline, nextPlateRead;
-    bool ended, restarting, startedInTutorial;
+    bool running, ended, restarting, startedInTutorial;
     int lastSecond = -1;
     public event Action<PlateResult> OnMealServed;
+
+    /// <summary>True while the 10-minute timer runs (after the wake-up invitation, before the meal is served).</summary>
+    public bool IsRunning => running && !ended;
 
     void Start()
     {
         KitchenIncidentLog.Reset();
         startedInTutorial = TutorialSession.StartInTutorial;
-        deadline = Time.timeAsDouble + Duration;
         view = Instantiate(stationPrefab, transform, false);
         view.Bell.selectEntered.AddListener(Ring);
         view.Retry.onClick.AddListener(Restart);
+        if (TutorialSession.WakeUpOnEntry)
+        {
+            TutorialSession.WakeUpOnEntry = false;
+            view.ShowWaitingForInvitation();
+            wakeUp.Phone.InvitationDelivered += BeginRound;
+            StartCoroutine(wakeUp.Play());
+        }
+        else BeginRound(Time.timeAsDouble);
+    }
+
+    void BeginRound(double startedAt)
+    {
+        if (running) return;
+        deadline = startedAt + Duration;
+        running = true;
         Update();
     }
 
     void Update()
     {
-        if (ended || view == null) return;
+        if (!running || ended) return;
         double now = Time.timeAsDouble;
         if (now >= deadline) { Finish(true); return; }
 
@@ -46,7 +64,7 @@ public sealed class KitchenRound : MonoBehaviour
 
     void Ring(SelectEnterEventArgs args)
     {
-        if (ended) return;
+        if (!running || ended) return;
         Sfx.PlayAt(SfxLibrary.Clink, view.Bell.transform.position, 0.85f);
         Finish(Time.timeAsDouble >= deadline);
     }
@@ -73,11 +91,13 @@ public sealed class KitchenRound : MonoBehaviour
         if (!ended || restarting) return;
         restarting = true;
         TutorialSession.StartInTutorial = startedInTutorial;
+        TutorialSession.WakeUpOnEntry = false;
         SceneManager.LoadScene(gameObject.scene.buildIndex);
     }
 
     void OnDestroy()
     {
+        if (wakeUp?.Phone != null) wakeUp.Phone.InvitationDelivered -= BeginRound;
         if (view == null) return;
         view.Bell.selectEntered.RemoveListener(Ring);
         view.Retry.onClick.RemoveListener(Restart);

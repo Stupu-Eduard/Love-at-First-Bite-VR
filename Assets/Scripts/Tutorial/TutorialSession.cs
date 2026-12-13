@@ -9,4 +9,14 @@ public static class TutorialSession
 {
     /// <summary>True when the gameplay scene should run the guided tutorial overlay.</summary>
     public static bool StartInTutorial;
+
+    // One-shot request from Play Game. A scene opened directly in the editor starts in the kitchen.
+    public static bool WakeUpOnEntry;
+
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void Clear()
+    {
+        StartInTutorial = false;
+        WakeUpOnEntry = false;
+    }
 }
