@@ -20,6 +20,9 @@ public sealed class KitchenRound : MonoBehaviour
     /// <summary>True while the 10-minute timer runs (after the wake-up invitation, before the meal is served).</summary>
     public bool IsRunning => running && !ended;
 
+    /// <summary>Seconds left until the deadline while running, 0 otherwise. Read-only; used by RoundMusic.</summary>
+    public float SecondsLeft => (running && !ended) ? Mathf.Max(0f, (float)(deadline - Time.timeAsDouble)) : 0f;
+
     void Start()
     {
         KitchenIncidentLog.Reset();
