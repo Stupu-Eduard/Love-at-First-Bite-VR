@@ -28,9 +28,13 @@ public class PhoneConversation : ScriptableObject
     }
 
     const string k_DefaultContactName = "Emma";
+    const string DefaultInvitation = "Hey, sleepyhead! I'll be there in ten minutes. Can't wait for that steak and mushrooms!";
 
     [Tooltip("Name shown at the top of the chat and on the notification.")]
     [SerializeField] string m_ContactName = k_DefaultContactName;
+
+    [SerializeField, TextArea] string m_Invitation = DefaultInvitation;
+    public string Invitation => string.IsNullOrWhiteSpace(m_Invitation) ? DefaultInvitation : m_Invitation;
 
     [Tooltip("Messages she sends, one at a time, in this order.")]
     [SerializeField] List<Message> m_Messages = new List<Message>();
@@ -54,6 +58,7 @@ public class PhoneConversation : ScriptableObject
     public void ResetToDefaults()
     {
         m_ContactName = k_DefaultContactName;
+        m_Invitation = DefaultInvitation;
         m_Messages = DefaultMessages();
         m_IgnoredFollowUps = new[] { "??", "Hello??", "Ok... I guess you're busy", "Are you ignoring me?" };
     }
@@ -63,17 +68,17 @@ public class PhoneConversation : ScriptableObject
 
     static List<Message> DefaultMessages() => new List<Message>
     {
-        new Message("Hey! Are we still on for dinner tonight?", "Of course!", "Yes, can't wait", "Wouldn't miss it"),
+        new Message("I'm picking up dessert. Chocolate or vanilla?", "Chocolate!", "Vanilla!", "Surprise me"),
         new Message("Wait, which dorm are you in again?", "Dorm 1", "Dorm 3", "The one next to the gym"),
         new Message("What floor?", "Ground floor", "2nd floor", "4th floor"),
         new Message("And the room number?", "Room 12", "Room 204", "Room 317"),
-        new Message("What are you cooking?", "Steak with mushrooms", "It's a surprise", "Something fancy"),
+        new Message("How's dinner coming along?", "Just getting started", "Looking good!", "It's a surprise"),
         new Message("Should I bring something to drink?", "Wine would be great", "Just bring yourself", "Some juice?"),
         new Message("Is there an elevator or do I take the stairs?", "The elevator works", "Stairs, sorry", "Elevator, most days"),
         new Message("Do you have a roommate?", "He's out tonight", "No, just me", "He promised to disappear"),
         new Message("Are you a good cook? Be honest", "Chef level", "We'll find out", "Pray for me"),
         new Message("Do I need to dress up?", "Casual is fine", "Dress to impress", "Whatever you like"),
         new Message("Is it ok if I come a bit early?", "Sure!", "Give me a few more minutes", "Perfect"),
-        new Message("Ok, I'm leaving now. See you soon!", "See you!", "Can't wait", "Be careful on the way"),
+        new Message("I'll text you when I'm downstairs!", "See you!", "Can't wait", "Sounds good"),
     };
 }

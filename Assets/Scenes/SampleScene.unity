@@ -3215,6 +3215,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: LoveAtFirstBite.Runtime::KitchenRound
   plate: {fileID: 728120402}
   stationPrefab: {fileID: 627770862086483135, guid: 1a64f1698cd6d3e4ba319f77ef354566, type: 3}
+  wakeUp:
+    mattress: {fileID: 920000001}
+    phone: {fileID: 677202662}
 --- !u!4 &621462819
 Transform:
   m_ObjectHideFlags: 0
@@ -3834,34 +3837,34 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: LoveAtFirstBite.Runtime::TutorialManager
   m_Steps:
-  - Text: Deschide frigiderul si ia o bucata de carne in mana.
+  - Text: Open the fridge and pick up a steak.
     Trigger: 0
     Target: {fileID: 482061107}
-  - Text: Pune carnea pe tocator si taie-o in doua cu cutitul, cu o miscare rapida.
+  - Text: Place the steak on the cutting board. Slice it in two with a quick knife stroke.
     Trigger: 1
     Target: {fileID: 2082204816}
-  - Text: Ia tigaia si pune-o pe un ochi al aragazului.
+  - Text: Place the pan on a burner.
     Trigger: 2
     Target: {fileID: 2069377267}
-  - Text: Roteste butonul ochiului de sub tigaie ca sa aprinzi focul.
+  - Text: Turn the knob for the burner under the pan.
     Trigger: 3
     Target: {fileID: 1194601804}
-  - Text: Ia o bucata de unt din frigider, pune-o in tigaie si asteapta sa se topeasca.
+  - Text: Take butter from the fridge and let it melt in the pan.
     Trigger: 4
     Target: {fileID: 843435902}
-  - Text: Pune carnea in tigaie, peste unt.
+  - Text: Place the steak in the buttered pan.
     Trigger: 5
     Target: {fileID: 2069377267}
-  - Text: 'Pune sare SI piper pe carne: intoarce solnita si pipernita deasupra ei.'
+  - Text: 'Season the steak with both salt and pepper. Tip each shaker over it.'
     Trigger: 6
     Target: {fileID: 1704196144}
-  - Text: Intoarce friptura cand banda de jos clipeste galben. Gateste ambele fete pana cand indicatorul pulseaza verde.
+  - Text: Flip the steak when the lower bar flashes yellow. Both sides are ready when the marker pulses green.
     Trigger: 7
     Target: {fileID: 2069377267}
-  - Text: 'Stinge focul: roteste butonul inapoi la OFF.'
+  - Text: 'Turn the burner knob back to OFF.'
     Trigger: 8
     Target: {fileID: 1194601804}
-  - Text: Pune friptura gatita pe farfuria de langa clopotel.
+  - Text: Put the cooked steak on the plate beside the bell.
     Trigger: 9
     Target: {fileID: 1527626020}
   m_Canvas: {fileID: 1833368792}
@@ -3869,8 +3872,8 @@ MonoBehaviour:
   m_ProgressText: {fileID: 577701731}
   m_Legend: {fileID: 1558894865}
   m_Highlighter: {fileID: 1827290536}
-  m_BurnedHint: Carnea s-a ars! Ia alta bucata din frigider si pune-o in tigaie.
-  m_DoneText: Felicitari! Ai gatit o friptura cu unt, sare si piper. Pofta buna!
+  m_BurnedHint: That steak burned! Take another piece from the fridge and put it in the pan.
+  m_DoneText: You cooked a steak with butter, salt and pepper. Enjoy!
   m_DoneSeconds: 8
   m_Camera: {fileID: 767880970}
   m_Distance: 1

@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: PhoneConversation_Default
   m_EditorClassIdentifier: LoveAtFirstBite.Runtime::PhoneConversation
   m_ContactName: Emma
+  m_Invitation: Hey, sleepyhead! I'll be there in ten minutes. Can't wait for that steak and mushrooms!
   m_Messages:
-  - text: Hey! Are we still on for dinner tonight?
+  - text: I'm picking up dessert. Chocolate or vanilla?
     replies:
-    - Of course!
-    - Yes, can't wait
-    - Wouldn't miss it
+    - Chocolate!
+    - Vanilla!
+    - Surprise me
   - text: Wait, which dorm are you in again?
     replies:
     - Dorm 1
@@ -34,11 +35,11 @@ MonoBehaviour:
     - Room 12
     - Room 204
     - Room 317
-  - text: What are you cooking?
+  - text: How's dinner coming along?
     replies:
-    - Steak with mushrooms
+    - Just getting started
+    - Looking good!
     - It's a surprise
-    - Something fancy
   - text: Should I bring something to drink?
     replies:
     - Wine would be great
@@ -69,11 +70,11 @@ MonoBehaviour:
     - Sure!
     - Give me a few more minutes
     - Perfect
-  - text: Ok, I'm leaving now. See you soon!
+  - text: I'll text you when I'm downstairs!
     replies:
     - See you!
     - Can't wait
-    - Be careful on the way
+    - Sounds good
   m_IgnoredFollowUps:
   - ??
   - Hello??

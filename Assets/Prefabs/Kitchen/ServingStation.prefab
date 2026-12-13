@@ -205,7 +205,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Plit\u0103 cu dou\u0103 ochiuri"
+  m_Text: Two burners available
 --- !u!1 &2345809722986168442
 GameObject:
   m_ObjectHideFlags: 0
@@ -284,7 +284,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\xCEncearc\u0103 din nou"
+  m_Text: Try Again
 --- !u!1 &2448103977029041328
 GameObject:
   m_ObjectHideFlags: 0
@@ -693,7 +693,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: '[  ]  Ciuperci'
+  m_Text: '[  ]  Mushrooms'
 --- !u!1 &4282833204815031092
 GameObject:
   m_ObjectHideFlags: 0
@@ -847,7 +847,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Comand\u0103 servit\u0103"
+  m_Text: Order served
 --- !u!1 &5256667900369020059
 GameObject:
   m_ObjectHideFlags: 0
@@ -1324,7 +1324,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Comanda
+  m_Text: Prepare dinner
 --- !u!1 &7322469988718492919
 GameObject:
   m_ObjectHideFlags: 0
@@ -1841,7 +1841,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "[  ]  Friptur\u0103"
+  m_Text: '[  ]  Steak'
 --- !u!1 &8508386052985632044
 GameObject:
   m_ObjectHideFlags: 0
@@ -2085,4 +2085,4 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Serve\u0219te pe farfuria de l\xE2ng\u0103 clopo\u021Bel."
+  m_Text: Plate both by the bell, then ring it.

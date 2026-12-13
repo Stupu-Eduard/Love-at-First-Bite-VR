@@ -28,17 +28,17 @@ public struct ServedOrder
 
     public string Summary()
     {
-        string summary = "Friptură " + Describe(steak) + "\nCiuperci " + Describe(mushrooms);
-        if (HasBurned) summary += "\nPorții arse pe farfurie (−1 stea, minimum 1).";
+        string summary = "Steak " + Describe(steak) + "\nMushrooms " + Describe(mushrooms);
+        if (HasBurned) summary += "\nBurned food (−1 star, minimum 1)";
         return summary;
     }
 
     static string Describe(Portions p)
     {
-        if ((p & Portions.Cooked) != 0) return "• porție gătită corect";
-        if ((p & Portions.Burned) != 0) return "• porție arsă";
-        if ((p & Portions.Almost) != 0) return "• gătire incompletă";
-        if ((p & Portions.Raw) != 0) return "• porție crudă";
-        return "• lipsește";
+        if ((p & Portions.Cooked) != 0) return "• cooked correctly";
+        if ((p & Portions.Burned) != 0) return "• burned";
+        if ((p & Portions.Almost) != 0) return "• undercooked";
+        if ((p & Portions.Raw) != 0) return "• raw";
+        return "• missing";
     }
 }

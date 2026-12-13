@@ -112,6 +112,9 @@ public class PhoneMessenger : MonoBehaviour
     [SerializeField] int m_Seed;
 
     PhoneChat m_Chat;
+    bool m_WaitingForWakeUp;
+    string m_Invitation;
+    public event System.Action<double> InvitationDelivered;
     PhoneScreen m_Screen;
     PhoneConversation m_RuntimeConversation;
     XRGrabInteractable m_Grab;
@@ -157,6 +160,7 @@ public class PhoneMessenger : MonoBehaviour
             conversation = m_RuntimeConversation;
         }
 
+        m_Invitation = conversation.Invitation;
         var settings = new PhoneChat.Settings
         {
             FirstDelay = m_FirstMessageDelay,
@@ -247,9 +251,22 @@ public class PhoneMessenger : MonoBehaviour
         if (m_BlackScreenMaterial != null) Destroy(m_BlackScreenMaterial);
     }
 
+    public void WaitForWakeUp() => m_WaitingForWakeUp = true;
+
+    public void DeliverWakeUpInvitation()
+    {
+        if (!m_WaitingForWakeUp || !m_Chat.DeliverInvitation(m_Invitation)) return;
+        m_WaitingForWakeUp = false;
+        Ping();
+        m_Screen.Render(m_Chat, IsHeld);
+        InvitationDelivered?.Invoke(Time.timeAsDouble);
+        if (!IsHeld && Camera.main != null)
+            m_Screen.ShowBedsideNotification(Camera.main.transform, m_Invitation);
+    }
+
     void Update()
     {
-        m_Chat.Tick(Time.deltaTime);
+        if (!m_WaitingForWakeUp) m_Chat.Tick(Time.deltaTime);
 
         bool held = IsHeld;
         if (m_Chat.CurrentPhase == PhoneChat.Phase.Pending && !held && Time.time >= m_NextPingTime)

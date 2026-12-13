@@ -196,25 +196,25 @@ public static class BuildTutorial
         }
 
         // One full recipe, each step finished by one specific, detectable action.
-        Add("Deschide frigiderul si ia o bucata de carne in mana.",
+        Add("Open the fridge and pick up a steak.",
             TutorialManager.Trigger.SteakGrabbed, "Slot_Steak_1");
-        Add("Pune carnea pe tocator si taie-o in doua cu cutitul, cu o miscare rapida.",
+        Add("Place the steak on the cutting board. Slice it in two with a quick knife stroke.",
             TutorialManager.Trigger.SteakSliced, "Board");
-        Add("Ia tigaia si pune-o pe un ochi al aragazului.",
+        Add("Place the pan on a burner.",
             TutorialManager.Trigger.PanOnBurner, "Pan");
-        Add("Roteste butonul ochiului de sub tigaie ca sa aprinzi focul.",
+        Add("Turn the knob for the burner under the pan.",
             TutorialManager.Trigger.PanHeated, "StoveControls");
-        Add("Ia o bucata de unt din frigider, pune-o in tigaie si asteapta sa se topeasca.",
+        Add("Take butter from the fridge and let it melt in the pan.",
             TutorialManager.Trigger.ButterMelted, "Slot_Butter_1");
-        Add("Pune carnea in tigaie, peste unt.",
+        Add("Place the steak in the buttered pan.",
             TutorialManager.Trigger.SteakInPan, "Pan");
-        Add("Pune sare SI piper pe carne: intoarce solnita si pipernita deasupra ei.",
+        Add("Season the steak with both salt and pepper. Tip each shaker over it.",
             TutorialManager.Trigger.SteakSeasoned, "Salt");
-        Add("Intoarce friptura cand banda de jos clipeste galben. Gateste ambele fete pana cand indicatorul pulseaza verde.",
+        Add("Flip the steak when the lower bar flashes yellow. Both sides are ready when the marker pulses green.",
             TutorialManager.Trigger.SteakCooked, "Pan");
-        Add("Stinge focul: roteste butonul inapoi la OFF.",
+        Add("Turn the burner knob back to OFF.",
             TutorialManager.Trigger.BurnersOff, "StoveControls");
-        Add("Pune friptura gatita pe farfuria de langa clopotel.",
+        Add("Put the cooked steak on the plate beside the bell.",
             TutorialManager.Trigger.CookedSteakOnPlate, "Plate_A");
 
         return steps;
