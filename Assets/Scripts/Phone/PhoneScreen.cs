@@ -77,6 +77,10 @@ public class PhoneScreen
 
     GameObject m_Root;
     Vector2 m_Size;
+    GraphicRaycaster m_Raycaster;
+    TrackedDeviceGraphicRaycaster m_TrackedRaycaster;
+    Transform m_Follow;
+    Matrix4x4 m_FollowRestInPhone = Matrix4x4.identity;
 
     TextMeshProUGUI m_Mood;
     GameObject m_Bar;
@@ -107,20 +111,29 @@ public class PhoneScreen
 
     /// <summary>Creates the canvas under <paramref name="phone"/>, on a face of <paramref name="face"/>.</summary>
     /// <param name="face">Box of the phone body in the phone's local space (see <see cref="MeasureBody"/>).</param>
-    public void Build(Transform phone, Bounds face, Placement placement, string contactName, Camera eventCamera)
+    /// <param name="follow">
+    /// Model the screen sticks to (a child of the phone, at its rest pose now). While the phone is held, XRI can
+    /// move the model ahead of the Rigidbody (predicted visuals); a screen on the Rigidbody would then lag behind
+    /// the model and flicker through it. Null keeps the screen on the phone itself.
+    /// </param>
+    public void Build(Transform phone, Bounds face, Placement placement, string contactName, Camera eventCamera,
+        Transform follow = null)
     {
         if (m_Root != null) Destroy();
+
+        m_Follow = follow != null && follow != phone && follow.IsChildOf(phone) ? follow : null;
+        m_FollowRestInPhone = m_Follow != null ? phone.worldToLocalMatrix * m_Follow.localToWorldMatrix : Matrix4x4.identity;
 
         m_Root = new GameObject("PhoneScreen", typeof(RectTransform));
         m_Root.layer = phone.gameObject.layer;
         var root = (RectTransform)m_Root.transform;
-        root.SetParent(phone, false);
+        root.SetParent(m_Follow != null ? m_Follow : phone, false);
 
         var canvas = m_Root.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
         canvas.worldCamera = eventCamera;
-        m_Root.AddComponent<GraphicRaycaster>();
-        m_Root.AddComponent<TrackedDeviceGraphicRaycaster>();
+        m_Raycaster = m_Root.AddComponent<GraphicRaycaster>();
+        m_TrackedRaycaster = m_Root.AddComponent<TrackedDeviceGraphicRaycaster>();
 
         root.pivot = new Vector2(0.5f, 0.5f);
         Place(phone, face, placement);
@@ -136,9 +149,20 @@ public class PhoneScreen
 
         var layout = ComputeLayout(phone, face, placement);
         var root = (RectTransform)m_Root.transform;
-        root.localPosition = layout.LocalPosition;
-        root.localRotation = layout.LocalRotation;
-        root.localScale = layout.LocalScale;
+        if (m_Follow == null)
+        {
+            root.localPosition = layout.LocalPosition;
+            root.localRotation = layout.LocalRotation;
+            root.localScale = layout.LocalScale;
+        }
+        else
+        {
+            // The layout is in phone space; express it in the model's space, relative to the model's rest pose.
+            var inFollow = m_FollowRestInPhone.inverse * Matrix4x4.TRS(layout.LocalPosition, layout.LocalRotation, layout.LocalScale);
+            root.localPosition = inFollow.GetColumn(3);
+            root.localRotation = inFollow.rotation;
+            root.localScale = inFollow.lossyScale;
+        }
         root.sizeDelta = layout.Size;
         m_Size = layout.Size;
         m_BubblesDirty = true;
@@ -181,6 +205,11 @@ public class PhoneScreen
         float fraction = chat.ReplyFraction;
 
         m_Lock.SetActive(!held);
+
+        // The screen only takes pointer hits while the phone is held. On the table a ray pointed at the screen
+        // would hit the UI instead of the phone and the grab would not start.
+        if (m_Raycaster != null && m_Raycaster.enabled != held) m_Raycaster.enabled = held;
+        if (m_TrackedRaycaster != null && m_TrackedRaycaster.enabled != held) m_TrackedRaycaster.enabled = held;
         m_LockContent.SetActive(!held && pending);
         m_Replies.SetActive(showReplies);
         m_Bar.SetActive(pending);
@@ -386,7 +415,6 @@ public class PhoneScreen
     void BuildLockView(RectTransform root, string contactName)
     {
         var lockImage = NewImage("Lock", root, k_Off);
-        lockImage.raycastTarget = true;
         Stretch(lockImage.rectTransform);
         m_Lock = lockImage.gameObject;
 

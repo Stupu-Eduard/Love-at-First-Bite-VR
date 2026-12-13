@@ -78,6 +78,54 @@ public class TutorialManager : MonoBehaviour
 
     Burner[] m_Burners;
     ServingPlate m_ServingPlate;
+    bool m_HintVisible;
+
+    /// <summary>The recipe steps, in order.</summary>
+    public IReadOnlyList<Step> Steps => m_Steps;
+
+    /// <summary>True while the guided tutorial runs (not in normal play, not after it ended).</summary>
+    public bool IsRunning => m_Active;
+
+    /// <summary>True while a hint from <see cref="HintSystem"/> is on screen.</summary>
+    public bool IsHintVisible => m_HintVisible;
+
+    /// <summary>Whether the action of a step has happened. Works in normal play too.</summary>
+    public bool CheckTrigger(Trigger trigger)
+    {
+        if (m_Burners == null) m_Burners = FindObjectsByType<Burner>(FindObjectsSortMode.None);
+        if (m_ServingPlate == null) m_ServingPlate = FindFirstObjectByType<ServingPlate>();
+        return IsComplete(trigger);
+    }
+
+    /// <summary>
+    /// Normal play only: shows one tip in the tutorial panel, with the halo on <paramref name="target"/>.
+    /// Ignored while the guided tutorial runs.
+    /// </summary>
+    public void ShowHint(string text, Transform target, bool showLegend = false)
+    {
+        if (m_Active) return;
+        if (Camera.main != null) m_Camera = Camera.main.transform;
+
+        m_HintVisible = true;
+        m_HasRotation = false;
+        enabled = true;
+        if (m_Canvas != null) m_Canvas.gameObject.SetActive(true);
+        if (m_StepText != null) m_StepText.text = text;
+        if (m_ProgressText != null) m_ProgressText.text = "SFAT";
+        if (m_Legend != null) m_Legend.SetActive(showLegend);
+        if (m_Highlighter != null) m_Highlighter.Show(target);
+        PlacePanel();
+    }
+
+    /// <summary>Hides the hint shown by <see cref="ShowHint"/>.</summary>
+    public void HideHint()
+    {
+        if (m_Active || !m_HintVisible) return;
+        m_HintVisible = false;
+        if (m_Canvas != null) m_Canvas.gameObject.SetActive(false);
+        if (m_Highlighter != null) m_Highlighter.Hide();
+        enabled = false;
+    }
 
     /// <summary>Called by the builder to wire references without the Inspector.</summary>
     public void Configure(List<Step> steps, Canvas canvas, TextMeshProUGUI stepText,
@@ -114,7 +162,11 @@ public class TutorialManager : MonoBehaviour
 
     void Update()
     {
-        if (!m_Active) return;
+        if (!m_Active)
+        {
+            if (m_HintVisible) PlacePanel();
+            return;
+        }
 
         PlacePanel();
 
@@ -151,7 +203,12 @@ public class TutorialManager : MonoBehaviour
     /// <summary>Hooked to the Skip button. Jumps to the next tip without waiting for the action.</summary>
     public void Skip()
     {
-        if (!m_Active || m_Done) return;
+        if (!m_Active)
+        {
+            HideHint(); // in normal play the Skip button closes the hint
+            return;
+        }
+        if (m_Done) return;
         GoTo(m_Index + 1);
     }
 
@@ -159,6 +216,7 @@ public class TutorialManager : MonoBehaviour
     public void Finish()
     {
         m_Active = false;
+        m_HintVisible = false;
         TutorialSession.StartInTutorial = false;
         if (m_Highlighter != null) m_Highlighter.Hide();
         if (m_Canvas != null) m_Canvas.gameObject.SetActive(false);

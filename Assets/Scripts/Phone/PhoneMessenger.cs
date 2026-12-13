@@ -5,7 +5,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 /// <summary>
-/// Turns the phone into the distraction of the game: the crush sends messages and the player has 10 seconds to pick
+/// Turns the phone into the distraction of the game: the crush sends messages and the player has 15 seconds to pick
 /// up the phone and press a reply, while the food keeps cooking.
 ///
 /// When a message arrives the phone chimes from where it lies (3D sound) and shakes on the table, and repeats that
@@ -26,17 +26,21 @@ public class PhoneMessenger : MonoBehaviour
     [SerializeField] PhoneConversation m_Conversation;
 
     [Header("Timing (seconds)")]
-    [Tooltip("Delay between pressing Play and the first message.")]
-    [SerializeField, Min(0f)] float m_FirstMessageDelay = 30f;
+    [Tooltip("Wait for the kitchen round (the 10 minute timer) to start the messages, and stop them when it ends. " +
+             "Without a KitchenRound in the scene the messages start at Play.")]
+    [SerializeField] bool m_FollowRound = true;
 
-    [Tooltip("Shortest wait after a message was answered or ignored before the next one.")]
-    [SerializeField, Min(0f)] float m_MinGap = 40f;
+    [Tooltip("Length of the round. Every message arrives, and can be answered, inside it.")]
+    [SerializeField, Min(30f)] float m_RoundSeconds = 600f;
 
-    [Tooltip("Longest wait after a message was answered or ignored before the next one.")]
-    [SerializeField, Min(0f)] float m_MaxGap = 70f;
+    [Tooltip("Earliest arrival of the first message after the round starts.")]
+    [SerializeField, Min(0f)] float m_FirstMessageAfter = 10f;
+
+    [Tooltip("Shortest time between two messages. The real gaps are random and often longer.")]
+    [SerializeField, Min(1f)] float m_MinInterval = 30f;
 
     [Tooltip("Time the player has to reply.")]
-    [SerializeField, Min(1f)] float m_ReplyWindow = 10f;
+    [SerializeField, Min(1f)] float m_ReplySeconds = 15f;
 
     [Header("Mood")]
     [SerializeField, Range(0f, 100f)] float m_StartMood = 100f;
@@ -75,7 +79,7 @@ public class PhoneMessenger : MonoBehaviour
     [SerializeField] bool m_FlipScreen;
 
     [Tooltip("Gap (m) between the phone body and the screen. Raise it if the model shows through while the phone moves.")]
-    [SerializeField, Min(0f)] float m_ScreenLift = 0.002f;
+    [SerializeField, Min(0f)] float m_ScreenLift = 0.005f;
 
     [Tooltip("Moves the screen in meters: x across the phone, y along it (toward the top of the text). " +
              "Changes apply live in Play mode; the outline shows in the Scene view when the phone is selected.")]
@@ -92,6 +96,8 @@ public class PhoneMessenger : MonoBehaviour
     [SerializeField] bool m_BlackenModelScreen = true;
 
     [Header("Holding")]
+    [Tooltip("Resize the phone's BoxCollider to the visible model at Play, so the phone can be grabbed from any part of it.")]
+    [SerializeField] bool m_FitColliderToModel = true;
     [Tooltip("When grabbed, the phone stands upright in the hand with the screen facing you, " +
              "instead of keeping the angle it had on the table. Ignored when the grab already has an Attach Transform.")]
     [SerializeField] bool m_HoldUpright = true;
@@ -127,6 +133,9 @@ public class PhoneMessenger : MonoBehaviour
     Bounds m_Body;
     Transform m_Attach;
     Material m_BlackScreenMaterial;
+    bool m_Started;
+    KitchenRound m_Round;
+    float m_NextRoundSearch;
 
     /// <summary>The conversation state (phase, mood, lines). Null before Awake.</summary>
     public PhoneChat Chat => m_Chat;
@@ -147,6 +156,7 @@ public class PhoneMessenger : MonoBehaviour
         if (m_Visual == null) m_Visual = FindVisual();
         if (m_Visual != null) m_VisualRest = m_Visual.localPosition;
         m_Body = PhoneScreen.MeasureBody(transform, m_Visual); // before any shake moves the model
+        FitColliderToModel();
         SetupUprightAttach();
         if (m_BlackenModelScreen) BlackenModelScreen();
 
@@ -159,10 +169,10 @@ public class PhoneMessenger : MonoBehaviour
 
         var settings = new PhoneChat.Settings
         {
-            FirstDelay = m_FirstMessageDelay,
-            MinGap = m_MinGap,
-            MaxGap = m_MaxGap,
-            ReplyWindow = m_ReplyWindow,
+            RoundDuration = m_RoundSeconds,
+            FirstDelay = m_FirstMessageAfter,
+            MinGap = m_MinInterval,
+            ReplyWindow = m_ReplySeconds,
             StartMood = m_StartMood,
             IgnorePenalty = m_IgnorePenalty,
         };
@@ -171,7 +181,8 @@ public class PhoneMessenger : MonoBehaviour
         m_Chat.LinesChanged += OnLinesChanged;
 
         m_Screen = new PhoneScreen();
-        m_Screen.Build(transform, m_Body, ScreenPlacement(), conversation.ContactName, Camera.main);
+        var follow = m_Grab != null && m_Grab.predictedVisualsTransform != null ? m_Grab.predictedVisualsTransform : m_Visual;
+        m_Screen.Build(transform, m_Body, ScreenPlacement(), conversation.ContactName, Camera.main, follow);
         m_Screen.ReplyClicked += OnReplyClicked;
     }
 
@@ -245,10 +256,42 @@ public class PhoneMessenger : MonoBehaviour
         if (m_GeneratedClip != null) Destroy(m_GeneratedClip);
         if (m_RuntimeConversation != null) Destroy(m_RuntimeConversation);
         if (m_BlackScreenMaterial != null) Destroy(m_BlackScreenMaterial);
+        if (m_Round != null) m_Round.OnMealServed -= OnRoundEnded;
+    }
+
+    // The messages run with the kitchen round: they start when the round is running and stop when the meal is served
+    // or the time is up. A scene without a KitchenRound starts them right away.
+    bool CheckStarted()
+    {
+        if (m_Started) return true;
+
+        if (m_FollowRound)
+        {
+            if (m_Round == null && Time.unscaledTime >= m_NextRoundSearch)
+            {
+                m_NextRoundSearch = Time.unscaledTime + 0.5f;
+                m_Round = FindFirstObjectByType<KitchenRound>(FindObjectsInactive.Include);
+            }
+            if (m_Round != null)
+            {
+                if (!m_Round.isActiveAndEnabled) return false;
+                m_Round.OnMealServed += OnRoundEnded;
+            }
+        }
+
+        m_Started = true;
+        return true;
+    }
+
+    void OnRoundEnded(PlateResult result)
+    {
+        m_Chat?.Stop();
+        StopBuzz();
     }
 
     void Update()
     {
+        if (!CheckStarted()) return;
         m_Chat.Tick(Time.deltaTime);
 
         bool held = IsHeld;
@@ -295,6 +338,17 @@ public class PhoneMessenger : MonoBehaviour
         PlaceAttach(attach);
         m_Grab.attachTransform = attach;
         m_Attach = attach;
+    }
+
+    // The grab collider covers the whole visible model, so the phone can be picked up from any part of it.
+    // Only the collider changes; the attach point (where the hand holds it) stays as set in SetupUprightAttach.
+    void FitColliderToModel()
+    {
+        if (!m_FitColliderToModel || m_Visual == null) return;
+        var box = GetComponent<BoxCollider>();
+        if (box == null) return;
+        box.center = m_Body.center;
+        box.size = m_Body.size;
     }
 
     // The hand holds the lower part of the phone, a little behind it, so the screen stays above and in front of the hand.
