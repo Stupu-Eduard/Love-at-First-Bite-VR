@@ -90,6 +90,9 @@ public class PhoneScreen
 
     GameObject m_Lock;
     GameObject m_LockContent;
+    TextMeshProUGUI m_InvitationPreview;
+    GameObject m_BedsideNotification;
+    string m_ContactName;
     TextMeshProUGUI m_LockCountdown;
     RectTransform m_LockBarFill;
     Image m_LockBarFillImage;
@@ -110,6 +113,7 @@ public class PhoneScreen
     public void Build(Transform phone, Bounds face, Placement placement, string contactName, Camera eventCamera)
     {
         if (m_Root != null) Destroy();
+        m_ContactName = contactName;
 
         m_Root = new GameObject("PhoneScreen", typeof(RectTransform));
         m_Root.layer = phone.gameObject.layer;
@@ -146,6 +150,7 @@ public class PhoneScreen
 
     public void Destroy()
     {
+        if (m_BedsideNotification != null) Object.Destroy(m_BedsideNotification);
         if (m_Root != null) Object.Destroy(m_Root);
         m_Root = null;
         m_Bubbles.Clear();
@@ -180,8 +185,11 @@ public class PhoneScreen
         bool showReplies = held && pending;
         float fraction = chat.ReplyFraction;
 
+        if (held && m_BedsideNotification != null) Object.Destroy(m_BedsideNotification);
         m_Lock.SetActive(!held);
         m_LockContent.SetActive(!held && pending);
+        bool preview = !held && chat.Invitation != null && chat.Lines.Count == 1;
+        m_InvitationPreview.gameObject.SetActive(preview);
         m_Replies.SetActive(showReplies);
         m_Bar.SetActive(pending);
 
@@ -236,10 +244,33 @@ public class PhoneScreen
         if (m_BubblesDirty)
         {
             m_BubblesDirty = false;
+            if (chat.Invitation != null)
+                m_InvitationPreview.text = $"{m_ContactName}\n\n{chat.Invitation}";
             RebuildBubbles(chat.Lines);
         }
 
         m_Hint.gameObject.SetActive(chat.Lines.Count == 0);
+    }
+
+    // The phone is below the standing player's field of view. Also show the incoming
+    // message at eye level, fixed in the room so the player can turn away freely.
+    public void ShowBedsideNotification(Transform head, string invitation)
+    {
+        m_BedsideNotification = new GameObject("Bedside notification", typeof(RectTransform), typeof(Canvas));
+        m_BedsideNotification.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+        var card = (RectTransform)m_BedsideNotification.transform;
+        card.SetPositionAndRotation(head.position + head.forward * 0.85f - head.up * 0.08f, head.rotation);
+        card.sizeDelta = new Vector2(560f, 228f);
+        card.localScale = Vector3.one * 0.001f;
+        Stretch(NewImage("Background", card, k_Header).rectTransform);
+
+        var sender = NewText("Sender", card, 28f, TextAlignmentOptions.MidlineLeft, k_Warning, FontStyles.Bold);
+        SetRect(sender.rectTransform, Vector2.up, Vector2.one, new Vector2(28f, -60f), new Vector2(-28f, -12f));
+        sender.text = m_ContactName;
+        var message = NewText("Message", card, 27f, TextAlignmentOptions.TopLeft, Color.white, FontStyles.Normal);
+        SetRect(message.rectTransform, Vector2.zero, Vector2.one, new Vector2(28f, 16f), new Vector2(-28f, -64f));
+        message.text = invitation;
+        Object.Destroy(m_BedsideNotification, 8f);
     }
 
     // ---- Placement ----
@@ -389,6 +420,12 @@ public class PhoneScreen
         lockImage.raycastTarget = true;
         Stretch(lockImage.rectTransform);
         m_Lock = lockImage.gameObject;
+
+        m_InvitationPreview = NewText("Invitation", lockImage.rectTransform, 26f,
+            TextAlignmentOptions.MidlineLeft, Color.white, FontStyles.Normal);
+        SetRect(m_InvitationPreview.rectTransform, Vector2.zero, Vector2.one,
+            new Vector2(Pad, Pad), new Vector2(-Pad, -Pad));
+        m_InvitationPreview.gameObject.SetActive(false);
 
         var content = new GameObject("Notification", typeof(RectTransform));
         var contentRect = (RectTransform)content.transform;

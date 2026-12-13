@@ -1,9 +1,13 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 public sealed class ServingStationView : MonoBehaviour
 {
+    const string CheckedBox = "[x]";
+    const string EmptyBox = "[  ]";
+
     [SerializeField] XRSimpleInteractable bell;
     [SerializeField] Button retry;
     [SerializeField] Text clock, steak, mushrooms, headline, details;
@@ -15,18 +19,31 @@ public sealed class ServingStationView : MonoBehaviour
 
     static string FormatTime(int seconds) => $"{seconds / 60:00}:{seconds % 60:00}";
     public void ShowTime(int seconds) => clock.text = FormatTime(seconds);
+    public void ShowWaitingForInvitation() => clock.text = "--:--";
 
     public void ShowTicket(ServedOrder order)
     {
-        steak.text = order.SteakReady ? "[x]  Friptură" : "[  ]  Friptură";
-        mushrooms.text = order.MushroomsReady ? "[x]  Ciuperci" : "[  ]  Ciuperci";
+        UpdateCheckmark(steak, order.SteakReady);
+        UpdateCheckmark(mushrooms, order.MushroomsReady);
+    }
+
+    static void UpdateCheckmark(Text label, bool isReady)
+    {
+        string current = label.text ?? string.Empty;
+        string checkmark = isReady ? CheckedBox : EmptyBox;
+        if (current.StartsWith(checkmark, StringComparison.Ordinal)) return;
+
+        string oldCheckmark = isReady ? EmptyBox : CheckedBox;
+        label.text = current.StartsWith(oldCheckmark, StringComparison.Ordinal)
+            ? checkmark + current.Substring(oldCheckmark.Length)
+            : checkmark + "  " + current;
     }
 
     public void ShowResult(PlateResult result, int secondsLeft)
     {
         var order = result.Order;
-        headline.text = result.TimedOut ? "Timpul a expirat" : "Comandă servită";
-        details.text = $"{order.Summary()}\nTimp rămas {FormatTime(secondsLeft)}";
+        headline.text = result.TimedOut ? "Time's up" : "Order served";
+        details.text = $"{order.Summary()}\nTime left {FormatTime(secondsLeft)}";
         for (int i = 0; i < stars.Length; i++)
             stars[i].color = i < order.Stars ? new Color(1f, 0.80f, 0.33f) : new Color(0.35f, 0.32f, 0.31f);
 

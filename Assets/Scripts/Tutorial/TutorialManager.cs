@@ -56,9 +56,9 @@ public class TutorialManager : MonoBehaviour
 
     [Header("Text")]
     [SerializeField, TextArea] string m_BurnedHint =
-        "Carnea s-a ars! Ia alta bucata din frigider si pune-o in tigaie.";
+        "That steak burned! Take another piece from the fridge and put it in the pan.";
     [SerializeField, TextArea] string m_DoneText =
-        "Felicitari! Ai gatit o friptura cu unt, sare si piper. Pofta buna!";
+        "You cooked a steak with butter, salt and pepper. Enjoy!";
     [SerializeField] float m_DoneSeconds = 8f;
 
     [Header("Placement (offset from the head, in metres)")]
@@ -175,7 +175,7 @@ public class TutorialManager : MonoBehaviour
             m_Done = true;
             m_DoneAt = Time.time;
             if (m_StepText != null) m_StepText.text = m_DoneText;
-            if (m_ProgressText != null) m_ProgressText.text = "GATA";
+            if (m_ProgressText != null) m_ProgressText.text = "DONE";
             if (m_Legend != null) m_Legend.SetActive(false);
             if (m_Highlighter != null) m_Highlighter.Hide();
             return;

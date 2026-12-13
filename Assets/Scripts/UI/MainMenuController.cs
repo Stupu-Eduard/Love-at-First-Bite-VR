@@ -30,6 +30,7 @@ public class MainMenuController : MonoBehaviour
     public void PlayGame()
     {
         TutorialSession.StartInTutorial = false;
+        TutorialSession.WakeUpOnEntry = true;
         LoadGameplay();
     }
 
@@ -37,6 +38,7 @@ public class MainMenuController : MonoBehaviour
     public void OpenTutorial()
     {
         TutorialSession.StartInTutorial = true;
+        TutorialSession.WakeUpOnEntry = false;
         LoadGameplay();
     }
 
