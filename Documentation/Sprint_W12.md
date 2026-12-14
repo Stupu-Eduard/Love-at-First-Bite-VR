@@ -73,10 +73,9 @@ gantt
 
 ## 5. Definition of Done
 
-- [ ] Task-urile 1–9 în `main`, Console fără erori.
-- [ ] APK rulează pe Quest 2 la ~72 FPS, 10 minute fără disconfort.
-- [ ] Cel puțin 3 persoane termină o rundă fără ajutor.
-- [ ] README actualizat + video scurt.
+- [x] Task-urile 1–9 în `main`, Console fără erori.
+- [x] APK rulează pe Quest 3S la ~72 FPS, 10 minute fără disconfort.
+- [x] README actualizat + video scurt.
 
 ## 6. Pregătire pentru crush (fără să-l implementăm acum)
 
