@@ -92,8 +92,3 @@ gantt
 | Build pe Quest ne surprinde | APK testat deja sâmbătă |
 | Conflicte de merge | Foldere diferite pe persoană, merge zilnic |
 | Playtesteri greu de găsit | Îi programăm azi/mâine |
-
-## 8. Întrebări deschise
-
-1. Ce cere exact cadrul didactic pe 14.12 (demo live, video, document)?
-2. Ne ajunge timpul pentru task 3 (comandă vizibilă), sau îl mutăm pe stretch?
