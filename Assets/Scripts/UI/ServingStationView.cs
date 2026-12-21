@@ -9,13 +9,15 @@ public sealed class ServingStationView : MonoBehaviour
     const string EmptyBox = "[  ]";
 
     [SerializeField] XRSimpleInteractable bell;
-    [SerializeField] Button retry;
+    [SerializeField] Button retry, mainMenu;
+    [SerializeField] Text suggestion, subtitle;
     [SerializeField] Text clock, steak, mushrooms, headline, details;
     [SerializeField] Image[] stars;
     [SerializeField] RectTransform resultPanel;
 
     public XRSimpleInteractable Bell => bell;
     public Button Retry => retry;
+    public Button MainMenu => mainMenu;
 
     static string FormatTime(int seconds) => $"{seconds / 60:00}:{seconds % 60:00}";
     public void ShowTime(int seconds) => clock.text = FormatTime(seconds);
@@ -39,9 +41,14 @@ public sealed class ServingStationView : MonoBehaviour
             : checkmark + "  " + current;
     }
 
-    public void ShowResult(PlateResult result, int secondsLeft)
+    public void ShowResult(PlateResult result, int secondsLeft, string line = null)
     {
         var order = result.Order;
+        subtitle.text = line ?? string.Empty;
+        subtitle.gameObject.SetActive(!string.IsNullOrWhiteSpace(line));
+        suggestion.text = order.Suggestion;
+        suggestion.gameObject.SetActive(suggestion.text.Length > 0);
+        details.rectTransform.anchoredPosition = new Vector2(0, subtitle.gameObject.activeSelf ? -28 : 10);
         headline.text = result.TimedOut ? "Time's up" : "Order served";
         details.text = $"{order.Summary()}\nTime left {FormatTime(secondsLeft)}";
         for (int i = 0; i < stars.Length; i++)

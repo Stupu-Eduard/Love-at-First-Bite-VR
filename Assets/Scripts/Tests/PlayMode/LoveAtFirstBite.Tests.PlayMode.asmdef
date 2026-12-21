@@ -3,6 +3,7 @@
     "rootNamespace": "",
     "references": [
         "LoveAtFirstBite.Runtime",
+        "UnityEngine.UI",
         "Unity.XR.Interaction.Toolkit",
         "Unity.XR.CoreUtils",
         "UnityEngine.TestRunner",
