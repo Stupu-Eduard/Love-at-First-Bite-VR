@@ -139,8 +139,18 @@ public class Pan : MonoBehaviour
     /// <summary>The box that defines the inside of the pan (disabled, used only as a shape). Used by PanLiquid.</summary>
     public BoxCollider ContentsVolume => m_Contents;
 
+    bool cookingStopped;
+
+    public void StopCooking()
+    {
+        cookingStopped = true;
+        CurrentHeat = 0f;
+        m_LastHeatTime = float.NegativeInfinity;
+    }
+
     void FixedUpdate()
     {
+        if (cookingStopped) return;
         ReleaseInvalid();
         StickCandidates();
 

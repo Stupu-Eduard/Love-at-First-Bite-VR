@@ -3933,6 +3933,7 @@ MonoBehaviour:
   wakeUp:
     mattress: {fileID: 920000001}
     phone: {fileID: 677202662}
+  presentation: {fileID: 0}
 --- !u!114 &728120402
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9023,7 +9024,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: b12b46ea610dbe44cb06a528f002787b, type: 3}
   m_PlayOnAwake: 0
-  m_Volume: 1
+  m_Volume: 0.164
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -9120,7 +9121,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 9fe494fa79fa15649b964203c1774a0b, type: 3}
   m_PlayOnAwake: 0
-  m_Volume: 1
+  m_Volume: 0.116
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -9217,7 +9218,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 1c71d6a5397e0514ba8a47bdbb223a19, type: 3}
   m_PlayOnAwake: 0
-  m_Volume: 1
+  m_Volume: 0.132
   m_Pitch: 1
   Loop: 0
   Mute: 0

@@ -64,7 +64,7 @@ namespace LoveAtFirstBite.Slicing
 
         void TryCut(Collider other)
         {
-            if (m_busy) return;
+            if (!isActiveAndEnabled || m_busy) return;
             if (Time.time < m_cooldownUntil) return;
 
             // Find the Sliceable on the thing we touched (on it or a parent).
@@ -142,6 +142,12 @@ namespace LoveAtFirstBite.Slicing
             }
             m_busy = false;
 
+            if (!this || !isActiveAndEnabled)
+            {
+                if (result.top) Destroy(result.top);
+                if (result.bottom) Destroy(result.bottom);
+                return;
+            }
             if (result.top == null || result.bottom == null)
             {
                 // Plane missed the mesh (e.g. glancing edge contact). Not an error.

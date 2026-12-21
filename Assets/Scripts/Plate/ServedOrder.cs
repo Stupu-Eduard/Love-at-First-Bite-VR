@@ -13,6 +13,33 @@ public struct ServedOrder
     public bool HasBurned => ((steak | mushrooms) & Portions.Burned) != 0;
     public int Stars => Mathf.Max(1, 1 + (SteakReady ? 1 : 0) + (MushroomsReady ? 1 : 0) - (HasBurned ? 1 : 0));
 
+    public enum Outcome { Empty, Burned, UndercookedSteak, UndercookedMushrooms, MissingSteak, MissingMushrooms, Complete }
+
+    public Outcome Reason
+    {
+        get
+        {
+            if ((steak | mushrooms) == Portions.None) return Outcome.Empty;
+            if (HasBurned) return Outcome.Burned;
+            if (!SteakReady && steak != Portions.None) return Outcome.UndercookedSteak;
+            if (!MushroomsReady && mushrooms != Portions.None) return Outcome.UndercookedMushrooms;
+            if (!SteakReady) return Outcome.MissingSteak;
+            if (!MushroomsReady) return Outcome.MissingMushrooms;
+            return Outcome.Complete;
+        }
+    }
+
+    public string Suggestion => Reason switch
+    {
+        Outcome.Empty => "Plate the steak and mushrooms before serving.",
+        Outcome.Burned => "Remove burned pieces before serving.",
+        Outcome.UndercookedSteak => "Cook the steak on both sides.",
+        Outcome.UndercookedMushrooms => "Cook the mushrooms a little longer.",
+        Outcome.MissingSteak => "Add the steak.",
+        Outcome.MissingMushrooms => "Add the mushrooms.",
+        _ => string.Empty
+    };
+
     public void Add(IngredientKind kind, CookState state)
     {
         Portions portion = state switch
