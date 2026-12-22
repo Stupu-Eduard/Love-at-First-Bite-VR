@@ -36,7 +36,8 @@ Ordinea pentru alegerea replicii este farfurie goală, ars, componentă insufici
 | 4 | Gheoca | Scrie replicile în engleză și subtitrările, adaugă sunet la ușă și reduce muzica. Oprește mesajele de gătit și semnalele de timp după servire. | 1, exemplele de mai sus |
 | 5 | Tarca | Adaugă Main Menu, păstrează Retry și leagă sugestia de rezultatul salvat. Verifică două runde consecutive, inclusiv revenirea la Play Game. | 1 |
 | 6 | Firtescu | Verifică obligatoriu întoarcerea fripturii, bifele și indicația de servire. Coordonează playtestul și notează blocajele. | 1 pentru testul complet |
-| 7 | Sescu + echipa | Integrare în SampleScene, APK și măsurare pe Quest 2. Un singur integrator pentru scenă. | 1–6 |
+| 7 | Sescu + echipa | Integrare în SampleScene, APK și măsurare pe Quest 2. Un singur integrator pentru scenă. | 1–6, 8 |
+| 8 | Firtescu | **Fixarea temporară a ingredientelor pe tocător.** Când jucătorul lasă carnea sau ciupercile pe tocător, acestea rămân stabile la contactul cu cuțitul. Bucățile rezultate rămân pe tocător și se desprind individual când jucătorul le apucă. | — |
 
 ## Ordinea de lucru propusă
 
@@ -47,6 +48,7 @@ Ordinea pentru alegerea replicii este farfurie goală, ars, componentă insufici
 
 ## Verificări pentru predare
 
+- [ ] PC și Quest 2 — așezăm pe rând carnea și ciupercile pe tocător. La o atingere ușoară și la tăieri ferme succesive, ingredientele și feliile rămân pe tocător. Ridicăm fiecare bucată separat și verificăm că se comportă normal în tigaie și pe farfurie.
 - [ ] PC, EditMode — toate cazurile din tabel, limita de o stea, prioritatea replicilor și lipsa unei penalizări suplimentare la 00:00.
 - [ ] PC, PlayMode — notificare și pornire în același cadru, termen la +600 s. Clopoțel apăsat repetat sau exact la expirare produce o singură Emma și un singur rezultat.
 - [ ] PC — farfuria modificată după servire nu schimbă verdictul. Nu apar alarme noi, mesaje întârziate sau hinturi peste final. Panoul funcționează și dacă animația nu semnalează terminarea.
